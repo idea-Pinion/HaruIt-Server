@@ -8,8 +8,10 @@ import HaruIt.domain.timer.dto.TimerStartRequest;
 import HaruIt.domain.timer.entity.Timer;
 import HaruIt.domain.timer.repository.TimerRepository;
 import HaruIt.global.exception.CustomException;
+import HaruIt.global.exception.DbErrors;
 import HaruIt.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,7 +39,13 @@ public class TimerService {
     public TimerResponse start(Long userId, TimerStartRequest req) {
         if (timerRepository.existsByUserId(userId))
             throw new CustomException(ErrorCode.TIMER_ALREADY_RUNNING);
-        return TimerResponse.of(timerRepository.save(new Timer(userId, req.subject(), clock.instant())), clock);
+        try {
+            Timer saved = timerRepository.saveAndFlush(new Timer(userId, req.subject(), clock.instant()));
+            return TimerResponse.of(saved, clock);
+        } catch (DataIntegrityViolationException e) {
+            if (DbErrors.isDuplicateKey(e)) throw new CustomException(ErrorCode.TIMER_ALREADY_RUNNING);
+            throw e;
+        }
     }
 
     public Optional<StudyResponse> stop(Long userId) {
