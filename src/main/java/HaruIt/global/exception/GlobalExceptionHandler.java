@@ -36,7 +36,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail handleDataIntegrity(DataIntegrityViolationException e) {
         if (DbErrors.isDuplicateKey(e)) {
-            log.warn("[{}] duplicate key: constraint={}", ErrorCode.DATA_CONFLICT.getCode(), DbErrors.constraintName(e));            return createProblemDetail(ErrorCode.DATA_CONFLICT, ErrorCode.DATA_CONFLICT.getMessage());
+            log.warn("[{}] duplicate key: constraint={}", ErrorCode.DATA_CONFLICT.getCode(), DbErrors.constraintName(e));
+            return createProblemDetail(ErrorCode.DATA_CONFLICT, ErrorCode.DATA_CONFLICT.getMessage());
         }
         log.error("Data integrity violation", e);
         return createProblemDetail(ErrorCode.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL_SERVER_ERROR.getMessage());
