@@ -4,6 +4,8 @@ package HaruIt.domain.auth.Service;
 import HaruIt.domain.auth.dto.PasswordResetRequestDto;
 import HaruIt.domain.users.entity.User;
 import HaruIt.domain.users.repository.UserRepository;
+import HaruIt.global.exception.CustomException;
+import HaruIt.global.exception.ErrorCode;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,9 +26,7 @@ public class PasswordResetService {
         String email = signupService.consumeResetToken(dto.getResetToken());
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("회원을 찾을 수 없습니다.")
-                );
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
 
         String encodedPassword =
                 passwordEncoder.encode(dto.getNewPassword());

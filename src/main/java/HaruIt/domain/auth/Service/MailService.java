@@ -16,8 +16,6 @@ public class MailService {
         message.setTo(toAddress);
         message.setSubject(subject);
         message.setText(body);
-        message.setFrom("s26016@gsm.hs.kr");
-
         mailSender.send(message);
     }
 }

@@ -1,204 +1,221 @@
 package HaruIt.domain.auth.Service;
 
 import HaruIt.domain.auth.dto.SignupRequestDto;
+import HaruIt.domain.auth.entity.AuthEmailRateLimit;
+import HaruIt.domain.auth.entity.AuthEmailSendLog;
+import HaruIt.domain.auth.entity.AuthVerificationChallenge;
+import HaruIt.domain.auth.repository.AuthEmailRateLimitRepository;
+import HaruIt.domain.auth.repository.AuthEmailSendLogRepository;
+import HaruIt.domain.auth.repository.AuthVerificationChallengeRepository;
 import HaruIt.domain.users.entity.User;
 import HaruIt.domain.users.repository.UserRepository;
-import jakarta.transaction.Transactional;
+import HaruIt.global.exception.CustomException;
+import HaruIt.global.exception.DbErrors;
+import HaruIt.global.exception.ErrorCode;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HexFormat;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 
 @Service
 public class SignupService {
 
+    private static final String SIGNUP = "SIGNUP";
+    private static final String PASSWORD_RESET = "PASSWORD_RESET";
     private static final int MAX_ATTEMPTS = 5;
+    private static final int MAX_DAILY_SENDS = 5;
     private static final Duration CODE_TTL = Duration.ofMinutes(5);
     private static final Duration RESET_TOKEN_TTL = Duration.ofMinutes(10);
 
     private final UserRepository userRepository;
+    private final AuthVerificationChallengeRepository challengeRepository;
+    private final AuthEmailSendLogRepository sendLogRepository;
+    private final AuthEmailRateLimitRepository rateLimitRepository;
     private final JavaMailSender mailSender;
     private final PasswordEncoder passwordEncoder;
     private final SecureRandom secureRandom = new SecureRandom();
 
-    // 이메일 인증 코드와 재설정 인증 코드를 분리해 보관합니다.
-    private final ConcurrentMap<String, CodeState> signupCodes =
-            new ConcurrentHashMap<>();
-    private final ConcurrentMap<String, CodeState> resetCodes =
-            new ConcurrentHashMap<>();
-
-    // 회원가입 이메일 인증 완료 기록
-    private final ConcurrentMap<String, Instant> verifiedEmails =
-            new ConcurrentHashMap<>();
-
-    // 비밀번호 재설정 토큰
-    private final ConcurrentMap<String, ResetToken> resetTokens =
-            new ConcurrentHashMap<>();
-
-    // 이메일별 발송 시각 기록
-    private final ConcurrentMap<String, List<Instant>> sendHistory =
-            new ConcurrentHashMap<>();
-
-    private record CodeState(String code, Instant expiresAt, int attempts) {}
-    private record ResetToken(String email, Instant expiresAt) {}
-
     public SignupService(
             UserRepository userRepository,
+            AuthVerificationChallengeRepository challengeRepository,
+            AuthEmailSendLogRepository sendLogRepository,
+            AuthEmailRateLimitRepository rateLimitRepository,
             JavaMailSender mailSender,
             PasswordEncoder passwordEncoder
     ) {
         this.userRepository = userRepository;
+        this.challengeRepository = challengeRepository;
+        this.sendLogRepository = sendLogRepository;
+        this.rateLimitRepository = rateLimitRepository;
         this.mailSender = mailSender;
         this.passwordEncoder = passwordEncoder;
     }
 
+    @Transactional(readOnly = true)
     public boolean isEmailDuplicate(String email) {
-        return userRepository.findByEmail(email).isPresent();
+        return userRepository.existsByEmail(email);
     }
 
-    // 회원가입 인증번호 전송
+    @Transactional
     public void sendAuthCode(String email) {
         if (isEmailDuplicate(email)) {
-            throw new IllegalArgumentException("이미 가입된 이메일입니다.");
+            throw new CustomException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
 
         checkAndRecordSend(email);
-
         String code = createSixDigitCode();
-        signupCodes.put(
-                email,
-                new CodeState(code, Instant.now().plus(CODE_TTL), 0)
-        );
-        verifiedEmails.remove(email);
+        AuthVerificationChallenge challenge = getOrCreateChallenge(email, SIGNUP);
+        challenge.issueCode(hash(code), Instant.now().plus(CODE_TTL));
+        challengeRepository.save(challenge);
 
-        sendMail(email, "이음(EUM) 이메일 인증번호", code);
+        sendMail(email, "하루잇(HaruIt) 이메일 인증번호", code);
     }
 
-    // 회원가입 인증번호 확인
-    public boolean verifyCode(String email, String code) {
-        CodeState saved = signupCodes.get(email);
+    @Transactional(noRollbackFor = CustomException.class)
+    public void verifyCode(String email, String code) {
+        AuthVerificationChallenge challenge = challengeRepository
+                .findForUpdate(email, SIGNUP)
+                .orElseThrow(() -> new CustomException(ErrorCode.AUTH_CODE_INVALID));
 
-        if (saved == null || Instant.now().isAfter(saved.expiresAt())) {
-            signupCodes.remove(email);
-            return false;
+        if (challenge.isCodeExpired(Instant.now())) {
+            challenge.invalidateCode();
+            throw new CustomException(ErrorCode.AUTH_CODE_INVALID);
         }
 
-        if (!saved.code().equals(code)) {
-            int nextAttempts = saved.attempts() + 1;
-
-            if (nextAttempts >= MAX_ATTEMPTS) {
-                signupCodes.remove(email, saved);
-            } else {
-                signupCodes.replace(
-                        email,
-                        saved,
-                        new CodeState(saved.code(), saved.expiresAt(), nextAttempts)
-                );
+        if (!matchesHash(code, challenge.getCodeHash())) {
+            int attempts = challenge.recordFailedAttempt();
+            if (attempts >= MAX_ATTEMPTS) {
+                challenge.invalidateCode();
+                throw new CustomException(ErrorCode.AUTH_CODE_ATTEMPTS_EXCEEDED);
             }
-            return false;
+            throw new CustomException(ErrorCode.AUTH_CODE_INVALID);
         }
 
-        verifiedEmails.put(email, saved.expiresAt());
-        signupCodes.remove(email, saved);
-        return true;
+        challenge.markEmailVerified(Instant.now().plus(CODE_TTL));
     }
 
-    // 비밀번호 재설정 인증번호 전송
+    @Transactional
     public void sendResetAuthCode(String email) {
-        if (!isEmailDuplicate(email)) {
-            throw new IllegalArgumentException("가입된 이메일이 아닙니다.");
-        }
-
         checkAndRecordSend(email);
+        if (!userRepository.existsByEmail(email)) {
+            // Do not disclose whether the submitted email has an account.
+            return;
+        }
 
         String code = createSixDigitCode();
-        resetCodes.put(
-                email,
-                new CodeState(code, Instant.now().plus(CODE_TTL), 0)
-        );
+        AuthVerificationChallenge challenge = getOrCreateChallenge(email, PASSWORD_RESET);
+        challenge.issueCode(hash(code), Instant.now().plus(CODE_TTL));
+        challengeRepository.save(challenge);
 
-        sendMail(email, "이음(EUM) 비밀번호 재설정 인증번호", code);
+        sendMail(email, "하루잇(HaruIt) 비밀번호 재설정 인증번호", code);
     }
 
-    // 재설정 인증번호 확인 후 일회용 토큰 발급
+    @Transactional(noRollbackFor = CustomException.class)
     public String verifyResetAuthCode(String email, String code) {
-        CodeState saved = resetCodes.get(email);
+        AuthVerificationChallenge challenge = challengeRepository
+                .findForUpdate(email, PASSWORD_RESET)
+                .orElseThrow(() -> new CustomException(ErrorCode.AUTH_CODE_INVALID));
 
-        if (saved == null || Instant.now().isAfter(saved.expiresAt())) {
-            resetCodes.remove(email);
-            throw new IllegalArgumentException("인증번호가 없거나 만료되었습니다.");
+        if (challenge.isCodeExpired(Instant.now())) {
+            challenge.invalidateCode();
+            throw new CustomException(ErrorCode.AUTH_CODE_INVALID);
         }
 
-        if (!saved.code().equals(code)) {
-            int nextAttempts = saved.attempts() + 1;
-
-            if (nextAttempts >= MAX_ATTEMPTS) {
-                resetCodes.remove(email, saved);
-                throw new IllegalArgumentException("인증번호 입력 횟수를 초과했습니다.");
+        if (!matchesHash(code, challenge.getCodeHash())) {
+            int attempts = challenge.recordFailedAttempt();
+            if (attempts >= MAX_ATTEMPTS) {
+                challenge.invalidateCode();
+                throw new CustomException(ErrorCode.AUTH_CODE_ATTEMPTS_EXCEEDED);
             }
-
-            resetCodes.replace(
-                    email,
-                    saved,
-                    new CodeState(saved.code(), saved.expiresAt(), nextAttempts)
-            );
-            throw new IllegalArgumentException("인증번호가 올바르지 않습니다.");
+            throw new CustomException(ErrorCode.AUTH_CODE_INVALID);
         }
-
-        resetCodes.remove(email, saved);
 
         String token = UUID.randomUUID().toString();
-        resetTokens.put(
-                token,
-                new ResetToken(email, Instant.now().plus(RESET_TOKEN_TTL))
-        );
-
+        challenge.issueResetToken(hash(token), Instant.now().plus(RESET_TOKEN_TTL));
         return token;
     }
 
-    // 회원가입
     @Transactional
     public void register(SignupRequestDto dto) {
         if (!dto.getPassword().equals(dto.getPassWordCheck())) {
-            throw new IllegalArgumentException("비밀번호가 일치하지 않습니다.");
+            throw new CustomException(ErrorCode.PASSWORD_CONFIRM_MISMATCH);
+        }
+        if (userRepository.existsByEmail(dto.getEmail())) {
+            throw new CustomException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
 
-        if (isEmailDuplicate(dto.getEmail())) {
-            throw new IllegalArgumentException("이미 가입된 이메일입니다.");
+        AuthVerificationChallenge challenge = challengeRepository
+                .findForUpdate(dto.getEmail(), SIGNUP)
+                .orElseThrow(() -> new CustomException(ErrorCode.EMAIL_NOT_VERIFIED));
+        if (!challenge.isEmailVerified(Instant.now())) {
+            throw new CustomException(ErrorCode.EMAIL_NOT_VERIFIED);
         }
 
-        Instant verifiedUntil = verifiedEmails.get(dto.getEmail());
-
-        if (verifiedUntil == null || Instant.now().isAfter(verifiedUntil)) {
-            verifiedEmails.remove(dto.getEmail());
-            throw new IllegalArgumentException("이메일 인증을 먼저 완료해주세요.");
+        User user = new User(
+                dto.getEmail(),
+                passwordEncoder.encode(dto.getPassword()),
+                dto.getName()
+        );
+        try {
+            userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            if (DbErrors.isDuplicateKey(e)) {
+                throw new CustomException(ErrorCode.EMAIL_ALREADY_EXISTS);
+            }
+            throw e;
         }
-
-        String encodedPassword = passwordEncoder.encode(dto.getPassword());
-        User user = new User(dto.getEmail(), encodedPassword, dto.getName());
-
-        userRepository.save(user);
-        verifiedEmails.remove(dto.getEmail());
+        challengeRepository.delete(challenge);
     }
 
-    // 토큰을 한 번 사용하고 이메일 반환
+    @Transactional
     public String consumeResetToken(String token) {
-        ResetToken saved = resetTokens.remove(token);
+        AuthVerificationChallenge challenge = challengeRepository
+                .findByResetTokenHashForUpdate(hash(token))
+                .orElseThrow(() -> new CustomException(ErrorCode.RESET_TOKEN_INVALID));
 
-        if (saved == null || Instant.now().isAfter(saved.expiresAt())) {
-            throw new IllegalArgumentException("유효하지 않거나 만료된 재설정 토큰입니다.");
+        if (challenge.isResetTokenExpired(Instant.now())) {
+            challenge.consumeResetToken();
+            throw new CustomException(ErrorCode.RESET_TOKEN_INVALID);
         }
 
-        return saved.email();
+        String email = challenge.getEmail();
+        challenge.consumeResetToken();
+        return email;
+    }
+
+    private AuthVerificationChallenge getOrCreateChallenge(String email, String purpose) {
+        return challengeRepository.findForUpdate(email, purpose)
+                .orElseGet(() -> challengeRepository.save(
+                        new AuthVerificationChallenge(email, purpose)));
+    }
+
+    private void checkAndRecordSend(String email) {
+        rateLimitRepository.createIfAbsent(email);
+        AuthEmailRateLimit ignoredLock = rateLimitRepository.findForUpdate(email)
+                .orElseThrow(() -> new IllegalStateException("이메일 발송 제한 정보를 만들 수 없습니다."));
+
+        Instant now = Instant.now();
+        sendLogRepository.deleteBySentAtBefore(now.minus(Duration.ofDays(1)));
+        if (sendLogRepository.existsByEmailAndSentAtAfter(
+                email, now.minus(Duration.ofMinutes(1)))) {
+            throw new CustomException(ErrorCode.AUTH_SEND_RATE_LIMITED);
+        }
+        if (sendLogRepository.countByEmailAndSentAtAfter(
+                email, now.minus(Duration.ofDays(1))) >= MAX_DAILY_SENDS) {
+            throw new CustomException(ErrorCode.AUTH_SEND_RATE_LIMITED);
+        }
+        sendLogRepository.save(new AuthEmailSendLog(email, now));
     }
 
     private String createSixDigitCode() {
@@ -213,25 +230,23 @@ public class SignupService {
         mailSender.send(message);
     }
 
-    // 같은 이메일은 1분에 1회, 하루 5회까지만 발송
-    private synchronized void checkAndRecordSend(String email) {
-        Instant now = Instant.now();
-        List<Instant> recent = sendHistory.getOrDefault(email, new ArrayList<>());
-
-        recent.removeIf(time -> time.isBefore(now.minus(Duration.ofDays(1))));
-
-        boolean sentWithinOneMinute = recent.stream()
-                .anyMatch(time -> time.isAfter(now.minus(Duration.ofMinutes(1))));
-
-        if (sentWithinOneMinute) {
-            throw new IllegalArgumentException("인증번호는 1분 후 다시 요청해주세요.");
+    private String hash(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256을 사용할 수 없습니다.", e);
         }
+    }
 
-        if (recent.size() >= 5) {
-            throw new IllegalArgumentException("하루 인증번호 발송 횟수를 초과했습니다.");
+    private boolean matchesHash(String rawValue, String storedHash) {
+        if (rawValue == null || storedHash == null) {
+            return false;
         }
-
-        recent.add(now);
-        sendHistory.put(email, recent);
+        return MessageDigest.isEqual(
+                hash(rawValue).getBytes(StandardCharsets.US_ASCII),
+                storedHash.getBytes(StandardCharsets.US_ASCII)
+        );
     }
 }

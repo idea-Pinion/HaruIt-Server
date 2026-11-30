@@ -11,9 +11,6 @@ public class SignupRequestDto {
     @Size(max = 254)
     private String email;
 
-    @NotBlank(message = "이메일 인증번호를 입력해주세요.")
-    private String authCode;
-
     @NotBlank(message = "비밀번호를 입력해주세요.")
     @Size(min = 8, max = 72, message = "비밀번호는 8자 이상 입력해주세요.")
     private String password;
@@ -22,15 +19,11 @@ public class SignupRequestDto {
     private String passWordCheck;
 
     @NotBlank(message = "이름을 입력해주세요.")
-    @Size(max = 50, message = "이름은 50자 이내로 입력해주세요.")
+    @Size(max = 20, message = "이름은 20자 이내로 입력해주세요.")
     private String name;
 
     public String getEmail() {
         return email;
-    }
-
-    public String getAuthCode() {
-        return authCode;
     }
 
     public String getPassword() {
@@ -44,4 +37,9 @@ public class SignupRequestDto {
     public String getName() {
         return name;
     }
+
+    public void setEmail(String email) { this.email = email; }
+    public void setPassword(String password) { this.password = password; }
+    public void setPassWordCheck(String passWordCheck) { this.passWordCheck = passWordCheck; }
+    public void setName(String name) { this.name = name; }
 }

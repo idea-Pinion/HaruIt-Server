@@ -3,8 +3,11 @@ package HaruIt.domain.auth.Controller;
 import HaruIt.domain.auth.Service.LoginService;
 import HaruIt.domain.auth.Service.SignupService;
 import HaruIt.domain.auth.dto.EmailDto;
+import HaruIt.domain.auth.dto.LoginResponseDto;
 import HaruIt.domain.auth.dto.LoginRequestDto;
 import HaruIt.domain.auth.dto.SignupRequestDto;
+import HaruIt.global.exception.CustomException;
+import HaruIt.global.exception.ErrorCode;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +20,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 
 import java.util.Map;
 @RestController
@@ -28,6 +33,12 @@ public class AuthController {
     private final LoginService loginService;
     private final SecurityContextRepository securityContextRepository;
 
+    // POST, PUT, PATCH, DELETE 요청 전에 사용할 CSRF 토큰을 반환합니다.
+    @GetMapping("/csrf")
+    public Map<String, String> csrf(CsrfToken csrfToken) {
+        return Map.of("token", csrfToken.getToken());
+    }
+
     // 이메일 인증번호 전송
     @PostMapping("/email/send-code")
     public ResponseEntity<String> sendEmailCode(
@@ -38,8 +49,7 @@ public class AuthController {
         } else if ("reset".equals(request.getPurpose())) {
             signupService.sendResetAuthCode(request.getEmail());
         } else {
-            return ResponseEntity.badRequest()
-                    .body("purpose 값은 signup 또는 reset이어야 합니다.");
+            throw new CustomException(ErrorCode.INVALID_INPUT);
         }
 
         return ResponseEntity.ok("인증번호가 발송되었습니다.");
@@ -51,7 +61,7 @@ public class AuthController {
             @Valid @RequestBody EmailDto request) {
 
         if (request.getCode() == null || request.getCode().isBlank()) {
-            return ResponseEntity.badRequest().body("인증번호를 입력해주세요.");
+            throw new CustomException(ErrorCode.AUTH_CODE_INVALID);
         }
 
         if ("reset".equals(request.getPurpose())) {
@@ -64,18 +74,14 @@ public class AuthController {
         }
 
         if ("signup".equals(request.getPurpose())) {
-            boolean verified = signupService.verifyCode(
+            signupService.verifyCode(
                     request.getEmail(),
                     request.getCode()
             );
-
-            if (verified) {
-                return ResponseEntity.ok("인증이 완료되었습니다.");
-            }
+            return ResponseEntity.ok("인증이 완료되었습니다.");
         }
 
-        return ResponseEntity.badRequest()
-                .body("인증번호가 일치하지 않거나 만료되었습니다.");
+        throw new CustomException(ErrorCode.INVALID_INPUT);
     }
 
     // 회원가입
@@ -89,7 +95,6 @@ public class AuthController {
     }
 
     // 로그인
-    // 로그인
     @PostMapping("/login")
     public ResponseEntity<?> login(
             @Valid @RequestBody LoginRequestDto loginRequestDto,
@@ -101,13 +106,8 @@ public class AuthController {
                 loginRequestDto.getPassword()
         );
 
-        if (user == null) {
-            return ResponseEntity.status(401)
-                    .body("이메일 또는 비밀번호가 틀렸습니다.");
-        }
-
         var authentication = new UsernamePasswordAuthenticationToken(
-                user.getEmail(),
+                user.getId(),
                 null,
                 java.util.List.of(new SimpleGrantedAuthority("ROLE_USER"))
         );
@@ -116,10 +116,14 @@ public class AuthController {
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
 
+        if (request.getSession(false) != null) {
+            request.changeSessionId();
+        }
+
         securityContextRepository.saveContext(context, request, response);
 
         return ResponseEntity.ok(
-                new HaruIt.domain.auth.dto.LoginResponseDto(
+                new LoginResponseDto(
                         user.getEmail(),
                         user.getNickname(),
                         "로그인에 성공했습니다."
@@ -133,11 +137,11 @@ public class AuthController {
             HttpServletRequest request,
             HttpServletResponse response) {
 
-        SecurityContextHolder.clearContext();
-
-        if (request.getSession(false) != null) {
-            request.getSession(false).invalidate();
-        }
+        new SecurityContextLogoutHandler().logout(
+                request,
+                response,
+                SecurityContextHolder.getContext().getAuthentication()
+        );
 
         return ResponseEntity.ok("로그아웃되었습니다.");
     }

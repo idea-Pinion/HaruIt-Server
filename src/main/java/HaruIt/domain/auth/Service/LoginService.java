@@ -2,6 +2,8 @@ package HaruIt.domain.auth.Service;
 
 import HaruIt.domain.users.entity.User;
 import HaruIt.domain.users.repository.UserRepository;
+import HaruIt.global.exception.CustomException;
+import HaruIt.global.exception.ErrorCode;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -23,11 +25,11 @@ public class LoginService {
         User user = userRepository.findByEmail(email).orElse(null);
 
         if (user == null) {
-            return null;
+            throw new CustomException(ErrorCode.LOGIN_FAILED);
         }
 
         if (!passwordEncoder.matches(password, user.getPassword())) {
-            return null;
+            throw new CustomException(ErrorCode.LOGIN_FAILED);
         }
 
         return user;
