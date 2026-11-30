@@ -15,6 +15,7 @@ public enum ErrorCode {
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "C006", "요청한 리소스를 찾을 수 없습니다."),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "C007", "지원하지 않는 HTTP 메서드입니다."),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "C008", "지원하지 않는 Content-Type입니다."),
+    DATA_CONFLICT(HttpStatus.CONFLICT, "C009", "이미 처리된 요청이거나 데이터가 충돌했습니다."),
     CLIENT_ERROR(HttpStatus.BAD_REQUEST, "C099", "잘못된 요청입니다."),
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "C999", "서버 내부 오류가 발생했습니다."),
 
@@ -35,7 +36,10 @@ public enum ErrorCode {
     TARGET_NOT_FOUND(HttpStatus.NOT_FOUND, "T001", "목표를 찾을 수 없습니다."),
     INVALID_CHECK_DATE(HttpStatus.BAD_REQUEST, "T002", "체크할 수 없는 날짜입니다."),
     INVALID_TARGET_TITLE(HttpStatus.BAD_REQUEST, "T003", "목표 제목은 1~50자여야 합니다."),
-    INVALID_PERIOD(HttpStatus.BAD_REQUEST, "T004", "조회 기간이 올바르지 않습니다.");
+    INVALID_PERIOD(HttpStatus.BAD_REQUEST, "T004", "조회 기간이 올바르지 않습니다."),
+
+    TIMER_ALREADY_RUNNING(HttpStatus.CONFLICT, "TM001", "이미 실행 중인 타이머가 있습니다."),
+    TIMER_NOT_RUNNING(HttpStatus.CONFLICT, "TM002", "실행 중인 타이머가 없습니다.");
 
     private final HttpStatus status;
     private final String code;
