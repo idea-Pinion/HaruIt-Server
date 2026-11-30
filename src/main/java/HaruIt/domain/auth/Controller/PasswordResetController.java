@@ -1,8 +1,8 @@
-
 package HaruIt.domain.auth.Controller;
 
 import HaruIt.domain.auth.Service.PasswordResetService;
 import HaruIt.domain.auth.dto.PasswordResetRequestDto;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,7 +17,7 @@ public class PasswordResetController {
     // 비밀번호 재설정
     @PostMapping("/reset")
     public ResponseEntity<String> resetPassword(
-            @RequestBody PasswordResetRequestDto dto) {
+            @Valid @RequestBody PasswordResetRequestDto dto) {
 
         passwordResetService.resetPassword(dto);
 
