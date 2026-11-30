@@ -6,8 +6,10 @@ import HaruIt.domain.records.dto.response.ConditionResponse;
 import HaruIt.domain.records.entity.Condition;
 import HaruIt.domain.records.repository.ConditionRepository;
 import HaruIt.global.exception.CustomException;
+import HaruIt.global.exception.DbErrors;
 import HaruIt.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,7 +30,12 @@ public class ConditionService {
         if (repository.existsByUserIdAndRecordDate(userId, req.recordDate()))
             throw new CustomException(ErrorCode.CONDITION_ALREADY_EXISTS);
         Condition record = new Condition(userId, req.recordDate(), req.score(), req.memo());
-        return ConditionResponse.from(repository.save(record));
+        try {
+            return ConditionResponse.from(repository.saveAndFlush(record));
+        } catch (DataIntegrityViolationException e) {
+            if (DbErrors.isDuplicateKey(e)) throw new CustomException(ErrorCode.CONDITION_ALREADY_EXISTS);
+            throw e;
+        }
     }
 
     @Transactional(readOnly = true)
