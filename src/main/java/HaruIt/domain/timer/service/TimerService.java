@@ -11,19 +11,22 @@ import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.DbErrors;
 import HaruIt.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Optional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class TimerService {
-    private static final long MAX_MINUTES = 24 * 60;
+    private static final Duration MAX_SESSION = Duration.ofHours(12);
 
     private final TimerRepository timerRepository;
     private final StudyRepository studyRepository;
@@ -53,7 +56,13 @@ public class TimerService {
                 .orElseThrow(() -> new CustomException(ErrorCode.TIMER_NOT_RUNNING));
         timerRepository.delete(timer);
 
-        long minutes = Math.min(timer.elapsed(clock.instant()).toMinutes(), MAX_MINUTES);
+        Duration elapsed = timer.elapsed(clock.instant());
+        if (elapsed.compareTo(MAX_SESSION) > 0) {
+            log.info("[timer] 최대 세션 초과로 기록 없이 종료 userId={}, elapsed={}", userId, elapsed);
+            return Optional.empty();
+        }
+
+        long minutes = elapsed.toMinutes();
         if (minutes < 1) return Optional.empty();
 
         LocalDate studyDate = LocalDate.ofInstant(timer.getStartedAt(), clock.getZone());
