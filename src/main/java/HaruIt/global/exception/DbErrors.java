@@ -1,5 +1,6 @@
 package HaruIt.global.exception;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 
@@ -13,5 +14,13 @@ public final class DbErrors {
     public static boolean isDuplicateKey(DataIntegrityViolationException e) {
         return NestedExceptionUtils.getMostSpecificCause(e) instanceof SQLException sql
                 && sql.getErrorCode() == MYSQL_DUPLICATE_ENTRY;
+    }
+
+    public static String constraintName(DataIntegrityViolationException e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof ConstraintViolationException cve && cve.getConstraintName() != null)
+                return cve.getConstraintName();
+        }
+        return "unknown";
     }
 }
