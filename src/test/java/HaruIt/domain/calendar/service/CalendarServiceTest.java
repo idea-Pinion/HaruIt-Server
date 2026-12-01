@@ -2,6 +2,9 @@ package HaruIt.domain.calendar.service;
 
 import HaruIt.domain.calendar.dto.MonthlyCalendarResponse;
 import HaruIt.domain.calendar.dto.MonthlyCalendarResponse.Day;
+import HaruIt.domain.records.entity.CaffeineIntake;
+import HaruIt.domain.records.entity.CaffeineItem;
+import HaruIt.domain.records.entity.Condition;
 import HaruIt.domain.records.entity.Sleep;
 import HaruIt.domain.records.entity.Study;
 import HaruIt.domain.records.repository.CaffeineIntakeRepository;
@@ -18,6 +21,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.List;
@@ -28,6 +32,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 class CalendarServiceTest {
     private static final ZoneId ZONE = ZoneId.of("Asia/Seoul");
@@ -35,6 +40,8 @@ class CalendarServiceTest {
 
     private SleepRepository sleepRepository;
     private StudyRepository studyRepository;
+    private ConditionRepository conditionRepository;
+    private CaffeineIntakeRepository caffeineIntakeRepository;
     private TargetRepository targetRepository;
     private TargetCheckRepository targetCheckRepository;
     private CalendarService service;
@@ -45,9 +52,11 @@ class CalendarServiceTest {
         studyRepository = mock(StudyRepository.class);
         targetRepository = mock(TargetRepository.class);
         targetCheckRepository = mock(TargetCheckRepository.class);
+        conditionRepository = mock(ConditionRepository.class);
+        caffeineIntakeRepository = mock(CaffeineIntakeRepository.class);
         Clock clock = Clock.fixed(TODAY.atStartOfDay(ZONE).toInstant(), ZONE);
         service = new CalendarService(clock, sleepRepository, studyRepository,
-                mock(ConditionRepository.class), mock(CaffeineIntakeRepository.class),
+                conditionRepository, caffeineIntakeRepository,
                 targetRepository, targetCheckRepository);
     }
 
@@ -89,6 +98,31 @@ class CalendarServiceTest {
             assertThat(d.checkedTargets()).isNull();
             assertThat(d.totalTargets()).isNull();
         });
+    }
+
+    @Test
+    void 컨디션과_카페인을_날짜별로_집계한다() {
+        LocalDate d10 = LocalDate.of(2026, 11, 10);
+        CaffeineItem americano = CaffeineItem.preset("아메리카노", 150);
+        when(conditionRepository.findAllByUserIdAndRecordDateBetweenOrderByRecordDateAsc(eq(1L), any(), any()))
+                .thenReturn(List.of(new Condition(1L, d10, 4, null)));
+        when(caffeineIntakeRepository.findAllByUserIdAndIntakeAtGreaterThanEqualAndIntakeAtLessThanOrderByIntakeAtAsc(eq(1L), any(), any()))
+                .thenReturn(List.of(
+                        new CaffeineIntake(1L, americano, d10.atTime(9, 0)),
+                        new CaffeineIntake(1L, americano, d10.atTime(23, 59))));
+
+        Day day = service.getMonthly(1L, YearMonth.of(2026, 11)).days().get(9);
+
+        assertThat(day.condition()).isEqualTo(4);
+        assertThat(day.caffeineMg()).isEqualTo(300);
+    }
+
+    @Test
+    void 카페인은_말일_자정_전까지만_조회한다() {
+        service.getMonthly(1L, YearMonth.of(2026, 11));
+
+        verify(caffeineIntakeRepository).findAllByUserIdAndIntakeAtGreaterThanEqualAndIntakeAtLessThanOrderByIntakeAtAsc(
+                1L, LocalDateTime.of(2026, 11, 1, 0, 0), LocalDateTime.of(2026, 12, 1, 0, 0));
     }
 
     private static Target target(Long id, LocalDate startDate) {
