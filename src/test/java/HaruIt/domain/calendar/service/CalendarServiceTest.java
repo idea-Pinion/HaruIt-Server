@@ -78,6 +78,19 @@ class CalendarServiceTest {
         assertThat(days.get(14).totalTargets()).isEqualTo(2);
     }
 
+    @Test
+    void 미래_날짜는_목표_수치를_null로_반환한다() {
+        when(targetRepository.findAllByUserIdAndStartDateLessThanEqualOrderByIdAsc(eq(1L), any()))
+                .thenReturn(List.of(target(1L, LocalDate.of(2026, 11, 1))));
+
+        List<Day> days = service.getMonthly(1L, YearMonth.of(2026, 12)).days();
+
+        assertThat(days).allSatisfy(d -> {
+            assertThat(d.checkedTargets()).isNull();
+            assertThat(d.totalTargets()).isNull();
+        });
+    }
+
     private static Target target(Long id, LocalDate startDate) {
         Target t = new Target(1L, "목표", startDate);
         ReflectionTestUtils.setField(t, "id", id);

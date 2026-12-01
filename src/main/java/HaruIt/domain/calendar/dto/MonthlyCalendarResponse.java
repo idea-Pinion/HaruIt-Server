@@ -14,7 +14,7 @@ public record MonthlyCalendarResponse(
             int studyMinutes,
             Integer condition,
             int caffeineMg,
-            int checkedTargets,
-            int totalTargets
+            Integer checkedTargets,
+            Integer totalTargets
     ) {}
 }

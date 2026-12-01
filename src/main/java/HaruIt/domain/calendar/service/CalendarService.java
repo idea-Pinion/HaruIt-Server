@@ -46,6 +46,7 @@ public class CalendarService {
             month = YearMonth.now(clock);
         LocalDate from = month.atDay(1);
         LocalDate to = month.atEndOfMonth();
+        LocalDate today = LocalDate.now(clock);
 
         Map<LocalDate, Integer> sleep = sleepRepository
                 .findAllByUserIdAndSleepDateBetweenOrderByBedTimeAsc(userId, from, to).stream()
@@ -70,15 +71,18 @@ public class CalendarService {
                 .findAllByTargetIdInAndCheckDateBetween(targets.stream().map(Target::getId).toList(), from, to).stream()
                 .collect(groupingBy(TargetCheck::getCheckDate, counting()));
 
-        List<Day> days = from.datesUntil(to.plusDays(1))
-                .map(d -> new Day(
-                        d,
-                        sleep.get(d),
-                        study.getOrDefault(d, 0),
-                        condition.get(d),
-                        caffeine.getOrDefault(d, 0),
-                        checked.getOrDefault(d, 0L).intValue(),
-                        (int) targets.stream().filter(t -> !t.getStartDate().isAfter(d)).count()))
+                List<Day> days = from.datesUntil(to.plusDays(1))
+                .map(d -> {
+                    boolean future = d.isAfter(today);
+                    return new Day(
+                            d,
+                            sleep.get(d),
+                            study.getOrDefault(d, 0),
+                            condition.get(d),
+                            caffeine.getOrDefault(d, 0),
+                            future ? null : checked.getOrDefault(d, 0L).intValue(),
+                            future ? null : (int) targets.stream().filter(t -> !t.getStartDate().isAfter(d)).count());
+                })
                 .toList();
 
         return new MonthlyCalendarResponse(month, days);
