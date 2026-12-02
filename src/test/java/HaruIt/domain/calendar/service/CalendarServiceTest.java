@@ -11,6 +11,7 @@ import HaruIt.domain.records.repository.CaffeineIntakeRepository;
 import HaruIt.domain.records.repository.ConditionRepository;
 import HaruIt.domain.records.repository.SleepRepository;
 import HaruIt.domain.records.repository.StudyRepository;
+import HaruIt.domain.records.service.RecordAggregator;
 import HaruIt.domain.targets.entity.Target;
 import HaruIt.domain.targets.entity.TargetCheck;
 import HaruIt.domain.targets.repository.TargetCheckRepository;
@@ -55,9 +56,9 @@ class CalendarServiceTest {
         conditionRepository = mock(ConditionRepository.class);
         caffeineIntakeRepository = mock(CaffeineIntakeRepository.class);
         Clock clock = Clock.fixed(TODAY.atStartOfDay(ZONE).toInstant(), ZONE);
-        service = new CalendarService(clock, sleepRepository, studyRepository,
-                conditionRepository, caffeineIntakeRepository,
-                targetRepository, targetCheckRepository);
+        RecordAggregator recordAggregator = new RecordAggregator(sleepRepository, studyRepository,
+                conditionRepository, caffeineIntakeRepository);
+        service = new CalendarService(clock, recordAggregator, targetRepository, targetCheckRepository);
     }
 
     @Test
