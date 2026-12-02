@@ -76,7 +76,7 @@ class CalendarServiceTest {
                 .thenReturn(List.of(new Sleep(1L, d10.minusDays(1).atTime(23, 0), d10.atTime(7, 0))));
         when(studyRepository.findAllByUserIdAndStudyDateBetweenOrderByStudyDateAscIdAsc(eq(1L), any(), any()))
                 .thenReturn(List.of(new Study(1L, d10, "수학", 30), new Study(1L, d10, "영어", 20)));
-        when(targetRepository.findAllByUserIdAndStartDateLessThanEqualOrderByIdAsc(eq(1L), any()))
+        when(targetRepository.findAllActiveBetween(eq(1L), any(), any()))
                 .thenReturn(List.of(target(1L, LocalDate.of(2026, 11, 1)), target(2L, LocalDate.of(2026, 11, 15))));
         when(targetCheckRepository.findAllByTargetIdInAndCheckDateBetween(anyList(), any(), any()))
                 .thenReturn(List.of(new TargetCheck(1L, d10)));
@@ -89,7 +89,7 @@ class CalendarServiceTest {
 
     @Test
     void 미래_날짜는_목표_수치를_null로_반환한다() {
-        when(targetRepository.findAllByUserIdAndStartDateLessThanEqualOrderByIdAsc(eq(1L), any()))
+        when(targetRepository.findAllActiveBetween(eq(1L), any(), any()))
                 .thenReturn(List.of(target(1L, LocalDate.of(2026, 11, 1))));
 
         List<Day> days = service.getMonthly(1L, YearMonth.of(2026, 12)).days();
@@ -129,5 +129,22 @@ class CalendarServiceTest {
         Target t = new Target(1L, "목표", startDate);
         ReflectionTestUtils.setField(t, "id", id);
         return t;
+    }
+
+    @Test
+    void 삭제된_목표도_삭제_전_날짜에는_집계된다() {
+        LocalDate d5 = LocalDate.of(2026, 11, 5);
+        Target ended = target(1L, LocalDate.of(2026, 11, 1));
+        ended.end(LocalDate.of(2026, 11, 20)); // 11/20 삭제
+        when(targetRepository.findAllActiveBetween(eq(1L), any(), any()))
+                .thenReturn(List.of(ended));
+        when(targetCheckRepository.findAllByTargetIdInAndCheckDateBetween(anyList(), any(), any()))
+                .thenReturn(List.of(new TargetCheck(1L, d5)));
+
+        List<Day> days = service.getMonthly(1L, YearMonth.of(2026, 11)).days();
+
+        assertThat(days.get(4).checkedTargets()).isEqualTo(1);   // 11/5 → 1/1
+        assertThat(days.get(4).totalTargets()).isEqualTo(1);
+        assertThat(days.get(19).totalTargets()).isEqualTo(0);    // 11/20(삭제일) → 0
     }
 }

@@ -36,6 +36,8 @@ public class Target extends BaseTimeEntity {
     @Column(nullable = false, updatable = false)
     private LocalDate startDate;
 
+    private LocalDate endDate;
+
     public Target(Long userId, String title, LocalDate startDate) {
         validateTitle(title);
         this.userId = userId;
@@ -48,8 +50,16 @@ public class Target extends BaseTimeEntity {
         this.title = title;
     }
 
+    public void end(LocalDate today) {
+        this.endDate = today;
+    }
+
+    public boolean isActiveOn(LocalDate date) {
+        return !date.isBefore(startDate) && (endDate == null || date.isBefore(endDate));
+    }
+
     public void validateCheckable(LocalDate date, LocalDate today) {
-        if (date.isBefore(startDate) || date.isAfter(today))
+        if (!isActiveOn(date) || date.isAfter(today))
             throw new CustomException(ErrorCode.INVALID_CHECK_DATE);
     }
 

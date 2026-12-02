@@ -65,10 +65,12 @@ public class CalendarService {
                         userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay()).stream()
                 .collect(groupingBy(i -> i.getIntakeAt().toLocalDate(), summingInt(CaffeineIntake::getCaffeineMg)));
 
-        List<Target> targets = targetRepository.findAllByUserIdAndStartDateLessThanEqualOrderByIdAsc(userId, to);
+        List<Target> targets = targetRepository.findAllActiveBetween(userId, from, to);
+        Map<Long, Target> targetById = targets.stream().collect(toMap(Target::getId, t -> t));
         Map<LocalDate, Long> checked = targets.isEmpty() ? Map.of()
                 : targetCheckRepository
                 .findAllByTargetIdInAndCheckDateBetween(targets.stream().map(Target::getId).toList(), from, to).stream()
+                .filter(c -> targetById.get(c.getTargetId()).isActiveOn(c.getCheckDate()))
                 .collect(groupingBy(TargetCheck::getCheckDate, counting()));
 
                 List<Day> days = from.datesUntil(to.plusDays(1))
@@ -81,7 +83,7 @@ public class CalendarService {
                             condition.get(d),
                             caffeine.getOrDefault(d, 0),
                             future ? null : checked.getOrDefault(d, 0L).intValue(),
-                            future ? null : (int) targets.stream().filter(t -> !t.getStartDate().isAfter(d)).count());
+                            future ? null : (int) targets.stream().filter(t -> t.isActiveOn(d)).count());
                 })
                 .toList();
 
