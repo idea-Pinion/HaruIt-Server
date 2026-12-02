@@ -8,10 +8,14 @@ import HaruIt.domain.users.dto.ProfileResponse;
 import HaruIt.domain.users.dto.ProfileUpdateRequest;
 import HaruIt.domain.users.dto.SleepSettingDto;
 import HaruIt.domain.users.service.UserService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -47,8 +51,14 @@ public class UserController {
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void withdraw(@AuthenticationPrincipal Long userId) {
+    public void withdraw(@AuthenticationPrincipal Long userId,
+                         Authentication authentication,
+                         HttpServletRequest request,
+                         HttpServletResponse response) {
         userService.withdraw(userId);
+        // 세션이 남아 있으면 같은 쿠키로 기록 API가 계속 동작해 삭제된 userId로 데이터가 다시 생긴다
+        // 탈퇴 트랜잭션이 커밋된 뒤에만 실행된다 (withdraw()에서 예외가 나면 세션은 유지)
+        new SecurityContextLogoutHandler().logout(request, response, authentication);
     }
 
     @GetMapping("/settings/sleep")
@@ -76,7 +86,7 @@ public class UserController {
     @PostMapping("/devices")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void registerDevice(@AuthenticationPrincipal Long userId,
-                                         @RequestBody @Valid DeviceRegisterRequest req) {
+                               @RequestBody @Valid DeviceRegisterRequest req) {
         userService.registerDevice(userId, req);
     }
 
