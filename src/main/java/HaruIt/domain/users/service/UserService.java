@@ -55,6 +55,7 @@ public class UserService {
 
     public void withdraw(Long userId) {
         User user = getUser(userId);
+        // 동기 리스너 → 같은 트랜잭션에서 records/targets/timer/auth 데이터 삭제 (실패 시 탈퇴 전체 롤백)
         eventPublisher.publishEvent(new UserWithdrawnEvent(userId, user.getEmail()));
         deviceRepository.deleteAllByUserId(userId);
         userRepository.delete(user);
