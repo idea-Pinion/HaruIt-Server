@@ -1,14 +1,11 @@
--- =========================================================
--- V2: 기본 제공 카페인 음료 (기존 CaffeineItemInitializer 대체)
---  - user_id NULL = preset
---  - Flyway가 1회만 실행하므로 다중 인스턴스 동시 기동 시 중복 insert 없음
--- =========================================================
 INSERT INTO caffeine_item (user_id, name, caffeine_mg, created_at, updated_at)
-VALUES (NULL, '아메리카노 (355ml)', 150, NOW(6), NOW(6)),
-       (NULL, '카페라떼 (355ml)', 75, NOW(6), NOW(6)),
-       (NULL, '믹스커피 (1봉)', 60, NOW(6), NOW(6)),
-       (NULL, '핫식스 (250ml)', 60, NOW(6), NOW(6)),
-       (NULL, '몬스터에너지 (355ml)', 100, NOW(6), NOW(6)),
-       (NULL, '레드불 (250ml)', 63, NOW(6), NOW(6)),
-       (NULL, '콜라 (355ml)', 34, NOW(6), NOW(6)),
-       (NULL, '녹차 (티백 1개)', 20, NOW(6), NOW(6));
+SELECT NULL, v.name, v.mg, NOW(6), NOW(6)
+FROM (SELECT '아메리카노 (355ml)' AS name, 150 AS mg
+      UNION ALL SELECT '카페라떼 (355ml)', 75
+      UNION ALL SELECT '믹스커피 (1봉)', 60
+      UNION ALL SELECT '핫식스 (250ml)', 60
+      UNION ALL SELECT '몬스터에너지 (355ml)', 100
+      UNION ALL SELECT '레드불 (250ml)', 63
+      UNION ALL SELECT '콜라 (355ml)', 34
+      UNION ALL SELECT '녹차 (티백 1개)', 20) v
+WHERE NOT EXISTS (SELECT 1 FROM caffeine_item WHERE user_id IS NULL);
