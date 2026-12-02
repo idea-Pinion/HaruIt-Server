@@ -3,6 +3,9 @@ package HaruIt.domain.auth.dto;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.AssertTrue;
+
+import java.nio.charset.StandardCharsets;
 
 public class LoginRequestDto {
 
@@ -20,6 +23,12 @@ public class LoginRequestDto {
 
     public String getPassword() {
         return password;
+    }
+
+    @AssertTrue(message = "비밀번호는 UTF-8 기준 72바이트 이하여야 합니다.")
+    public boolean isPasswordWithinBcryptLimit() {
+        return password == null
+                || password.getBytes(StandardCharsets.UTF_8).length <= 72;
     }
 
     public void setEmail(String email) {

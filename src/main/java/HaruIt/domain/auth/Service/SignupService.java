@@ -1,6 +1,7 @@
 package HaruIt.domain.auth.Service;
 
 import HaruIt.domain.auth.dto.SignupRequestDto;
+import HaruIt.domain.auth.event.AuthEmailRequested;
 import HaruIt.domain.auth.entity.AuthEmailRateLimit;
 import HaruIt.domain.auth.entity.AuthEmailSendLog;
 import HaruIt.domain.auth.entity.AuthVerificationChallenge;
@@ -13,8 +14,7 @@ import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.DbErrors;
 import HaruIt.global.exception.ErrorCode;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,7 +42,7 @@ public class SignupService {
     private final AuthVerificationChallengeRepository challengeRepository;
     private final AuthEmailSendLogRepository sendLogRepository;
     private final AuthEmailRateLimitRepository rateLimitRepository;
-    private final JavaMailSender mailSender;
+    private final ApplicationEventPublisher eventPublisher;
     private final PasswordEncoder passwordEncoder;
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -51,14 +51,14 @@ public class SignupService {
             AuthVerificationChallengeRepository challengeRepository,
             AuthEmailSendLogRepository sendLogRepository,
             AuthEmailRateLimitRepository rateLimitRepository,
-            JavaMailSender mailSender,
+            ApplicationEventPublisher eventPublisher,
             PasswordEncoder passwordEncoder
     ) {
         this.userRepository = userRepository;
         this.challengeRepository = challengeRepository;
         this.sendLogRepository = sendLogRepository;
         this.rateLimitRepository = rateLimitRepository;
-        this.mailSender = mailSender;
+        this.eventPublisher = eventPublisher;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -79,7 +79,7 @@ public class SignupService {
         challenge.issueCode(hash(code), Instant.now().plus(CODE_TTL));
         challengeRepository.save(challenge);
 
-        sendMail(email, "하루잇(HaruIt) 이메일 인증번호", code);
+        publishMail(email, "하루잇(HaruIt) 이메일 인증번호", code);
     }
 
     @Transactional(noRollbackFor = CustomException.class)
@@ -118,7 +118,7 @@ public class SignupService {
         challenge.issueCode(hash(code), Instant.now().plus(CODE_TTL));
         challengeRepository.save(challenge);
 
-        sendMail(email, "하루잇(HaruIt) 비밀번호 재설정 인증번호", code);
+        publishMail(email, "하루잇(HaruIt) 비밀번호 재설정 인증번호", code);
     }
 
     @Transactional(noRollbackFor = CustomException.class)
@@ -206,7 +206,7 @@ public class SignupService {
                 .orElseThrow(() -> new IllegalStateException("이메일 발송 제한 정보를 만들 수 없습니다."));
 
         Instant now = Instant.now();
-        sendLogRepository.deleteBySentAtBefore(now.minus(Duration.ofDays(1)));
+        sendLogRepository.deleteOldLogs(email, now.minus(Duration.ofDays(1)));
         if (sendLogRepository.existsByEmailAndSentAtAfter(
                 email, now.minus(Duration.ofMinutes(1)))) {
             throw new CustomException(ErrorCode.AUTH_SEND_RATE_LIMITED);
@@ -222,12 +222,12 @@ public class SignupService {
         return String.format("%06d", secureRandom.nextInt(1_000_000));
     }
 
-    private void sendMail(String email, String subject, String code) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(email);
-        message.setSubject(subject);
-        message.setText("인증번호는 [" + code + "] 입니다.");
-        mailSender.send(message);
+    private void publishMail(String email, String subject, String code) {
+        eventPublisher.publishEvent(new AuthEmailRequested(
+                email,
+                subject,
+                "인증번호는 [" + code + "] 입니다."
+        ));
     }
 
     private String hash(String value) {
