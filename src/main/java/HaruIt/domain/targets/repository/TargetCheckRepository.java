@@ -36,7 +36,7 @@ public interface TargetCheckRepository extends JpaRepository<TargetCheck, Long> 
         """, nativeQuery = true)
     void insertIfAbsent(@Param("targetId") Long targetId, @Param("date") LocalDate date);
 
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query("delete from TargetCheck c where c.targetId = :targetId and c.checkDate >= :date")
     void deleteAllByTargetIdFrom(@Param("targetId") Long targetId, @Param("date") LocalDate date);
 }
