@@ -10,8 +10,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface TargetRepository extends JpaRepository<Target, Long> {
-    List<Target> findAllByUserIdOrderByIdDesc(Long userId);
-    Optional<Target> findByIdAndUserId(Long id, Long userId);
     List<Target> findAllByUserIdAndEndDateIsNullOrderByIdDesc(Long userId);
     Optional<Target> findByIdAndUserIdAndEndDateIsNull(Long id, Long userId);
 
