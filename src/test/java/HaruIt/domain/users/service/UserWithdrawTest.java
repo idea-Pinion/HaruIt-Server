@@ -74,12 +74,12 @@ class UserWithdrawTest {
         User user = saveUser();
         Long targetId = saveAllData(user);
         // 사전 조건: 모든 테이블에 데이터가 실제로 들어갔는지 확인
-        USER_TABLES.forEach(table -> assertThat(countByUser(table, user.getId())).as(table).isPositive());
+        userTables().forEach(table -> assertThat(countByUser(table, user.getId())).as(table).isPositive());
         assertThat(countChecks(targetId)).isPositive();
 
         userService.withdraw(user.getId());
 
-        USER_TABLES.forEach(table -> assertThat(countByUser(table, user.getId())).as(table).isZero());
+        userTables().forEach(table -> assertThat(countByUser(table, user.getId())).as(table).isZero());
         assertThat(countChecks(targetId)).as("target_check").isZero();
         assertThat(userRepository.existsById(user.getId())).isFalse();
     }
@@ -94,7 +94,7 @@ class UserWithdrawTest {
 
         userService.withdraw(user.getId());
 
-        USER_TABLES.forEach(table -> assertThat(countByUser(table, other.getId())).as(table).isPositive());
+        userTables().forEach(table -> assertThat(countByUser(table, other.getId())).as(table).isPositive());
         assertThat(countChecks(otherTargetId)).as("target_check").isPositive();
         assertThat(userRepository.existsById(other.getId())).isTrue();
         assertThat(countPresets()).isEqualTo(presetsBefore).isPositive();
