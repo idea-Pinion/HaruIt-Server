@@ -3,3 +3,7 @@ root = true
 [*]
 charset = utf-8
 insert_final_newline = true
+
+[*.java]
+ij_java_class_count_to_use_import_on_demand = 999
+ij_java_names_count_to_use_import_on_demand = 999
