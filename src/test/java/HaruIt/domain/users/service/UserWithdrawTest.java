@@ -49,10 +49,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 class UserWithdrawTest {
     private static final LocalDate DATE = LocalDate.of(2026, 11, 10);
 
-    // user_id 컬럼이 있는 테이블 (target_check는 user_id가 없어서 따로 검증)
-    private static final List<String> USER_TABLES = List.of(
-            "sleep_record", "study", "condition_record",
-            "caffeine_intake", "caffeine_item", "target", "timer", "device");
+    private List<String> userTables() {
+        return jdbcTemplate.queryForList("""
+            select table_name from information_schema.columns
+            where table_schema = database() and column_name = 'user_id'
+            """, String.class);
+    }
 
     @Autowired private UserService userService;
     @Autowired private UserRepository userRepository;
