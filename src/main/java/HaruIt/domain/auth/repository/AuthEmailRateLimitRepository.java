@@ -20,4 +20,8 @@ public interface AuthEmailRateLimitRepository extends JpaRepository<AuthEmailRat
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from AuthEmailRateLimit r where r.email = :email")
     Optional<AuthEmailRateLimit> findForUpdate(@Param("email") String email);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from AuthEmailRateLimit r where r.email = :email")
+    void deleteAllByEmail(@Param("email") String email);
 }

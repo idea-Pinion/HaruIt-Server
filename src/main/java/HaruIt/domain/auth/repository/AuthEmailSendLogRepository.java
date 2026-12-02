@@ -14,4 +14,8 @@ public interface AuthEmailSendLogRepository extends JpaRepository<AuthEmailSendL
     @Modifying
     @Query("delete from AuthEmailSendLog l where l.email = :email and l.sentAt < :before")
     int deleteOldLogs(@Param("email") String email, @Param("before") Instant before);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from AuthEmailSendLog l where l.email = :email")
+    void deleteAllByEmail(@Param("email") String email);
 }

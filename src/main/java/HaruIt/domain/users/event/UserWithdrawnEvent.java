@@ -1,4 +1,4 @@
 package HaruIt.domain.users.event;
 
-public record UserWithdrawnEvent(Long userId) {
+public record UserWithdrawnEvent(Long userId, String email) {
 }
