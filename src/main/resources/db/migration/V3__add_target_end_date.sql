@@ -1,0 +1,1 @@
+ALTER TABLE target ADD COLUMN end_date DATE NULL;

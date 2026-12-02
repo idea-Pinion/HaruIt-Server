@@ -36,6 +36,17 @@ public class Target extends BaseTimeEntity {
     @Column(nullable = false, updatable = false)
     private LocalDate startDate;
 
+    @Column
+    private LocalDate endDate;
+
+    public void end(LocalDate today) {
+        this.endDate = today;
+    }
+
+    public boolean isActiveOn(LocalDate date) {
+        return !date.isBefore(startDate) && (endDate == null || date.isBefore(endDate));
+    }
+
     public Target(Long userId, String title, LocalDate startDate) {
         validateTitle(title);
         this.userId = userId;
