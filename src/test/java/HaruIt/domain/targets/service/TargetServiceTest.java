@@ -88,13 +88,25 @@ class TargetServiceTest {
     }
 
     @Test
-    void 종료된_목표는_체크할_수_없다() {
-        when(targetRepository.findByIdAndUserIdAndEndDateIsNull(TARGET_ID, USER_ID))
-                .thenReturn(Optional.empty());
+    void 종료된_목표도_종료일_전_날짜는_체크할_수_있다() {
+        Target target = target(LocalDate.of(2026, 11, 1));
+        target.end(LocalDate.of(2026, 11, 20));
+        when(targetRepository.findByIdAndUserId(TARGET_ID, USER_ID)).thenReturn(Optional.of(target));
 
-        assertThatThrownBy(() -> service.check(USER_ID, TARGET_ID, TODAY.minusDays(1)))
+        service.check(USER_ID, TARGET_ID, LocalDate.of(2026, 11, 5));
+
+        verify(checkRepository).insertIfAbsent(TARGET_ID, LocalDate.of(2026, 11, 5));
+    }
+
+    @Test
+    void 종료일부터는_체크할_수_없다() {
+        Target target = target(LocalDate.of(2026, 11, 1));
+        target.end(LocalDate.of(2026, 11, 20));
+        when(targetRepository.findByIdAndUserId(TARGET_ID, USER_ID)).thenReturn(Optional.of(target));
+
+        assertThatThrownBy(() -> service.check(USER_ID, TARGET_ID, LocalDate.of(2026, 11, 20)))
                 .isInstanceOfSatisfying(CustomException.class,
-                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.TARGET_NOT_FOUND));
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_CHECK_DATE));
         verify(checkRepository, never()).insertIfAbsent(any(), any());
     }
 

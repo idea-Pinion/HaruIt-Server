@@ -60,7 +60,7 @@ public class Target extends BaseTimeEntity {
     }
 
     public void validateCheckable(LocalDate date, LocalDate today) {
-        if (date.isBefore(startDate) || date.isAfter(today))
+        if (!isActiveOn(date) || date.isAfter(today))
             throw new CustomException(ErrorCode.INVALID_CHECK_DATE);
     }
 

@@ -12,6 +12,7 @@ import java.util.Optional;
 public interface TargetRepository extends JpaRepository<Target, Long> {
     List<Target> findAllByUserIdAndEndDateIsNullOrderByIdDesc(Long userId);
     Optional<Target> findByIdAndUserIdAndEndDateIsNull(Long id, Long userId);
+    Optional<Target> findByIdAndUserId(Long id, Long userId);
 
     @Query("""
     select t from Target t
