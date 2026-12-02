@@ -15,6 +15,8 @@ public interface TargetCheckRepository extends JpaRepository<TargetCheck, Long> 
 
     long countByTargetIdAndCheckDateBetween(Long targetId, LocalDate from, LocalDate to);
 
+    List<TargetCheck> findAllByTargetIdInAndCheckDateBetween(List<Long> targetIds, LocalDate from, LocalDate to);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from TargetCheck c where c.targetId = :targetId and c.checkDate = :date")
     void deleteCheck(@Param("targetId") Long targetId, @Param("date") LocalDate date);
@@ -33,4 +35,12 @@ public interface TargetCheckRepository extends JpaRepository<TargetCheck, Long> 
         on duplicate key update target_id = target_id
         """, nativeQuery = true)
     void insertIfAbsent(@Param("targetId") Long targetId, @Param("date") LocalDate date);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from TargetCheck c where c.targetId = :targetId and c.checkDate >= :date")
+    void deleteAllByTargetIdFrom(@Param("targetId") Long targetId, @Param("date") LocalDate date);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from TargetCheck c where c.targetId in (select t.id from Target t where t.userId = :userId)")
+    void deleteAllByUserId(@Param("userId") Long userId);
 }

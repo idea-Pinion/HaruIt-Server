@@ -33,7 +33,7 @@ public class TargetService {
 
     @Transactional(readOnly = true)
     public List<TargetResponse> getAll(Long userId) {
-        List<Target> targets = targetRepository.findAllByUserIdOrderByIdDesc(userId);
+        List<Target> targets = targetRepository.findAllByUserIdAndEndDateIsNullOrderByIdDesc(userId);
         if (targets.isEmpty()) return List.of();
 
         List<Long> ids = targets.stream().map(Target::getId).toList();
@@ -53,8 +53,15 @@ public class TargetService {
 
     public void delete(Long userId, Long targetId) {
         Target target = get(userId, targetId);
-        checkRepository.deleteAllByTargetId(targetId);
-        targetRepository.delete(target);
+        LocalDate today = today();
+        if (!target.getStartDate().isBefore(today)) {
+            checkRepository.deleteAllByTargetId(targetId);
+            targetRepository.delete(target);
+            return;
+        }
+        // bulk delete가 영속성 컨텍스트를 비우므로(clearAutomatically) 종료 처리를 먼저 해야 함
+        target.end(today);
+        checkRepository.deleteAllByTargetIdFrom(targetId, today);
     }
 
     @Transactional(readOnly = true)
@@ -75,22 +82,29 @@ public class TargetService {
     }
 
     public void check(Long userId, Long targetId, LocalDate date) {
-        Target target = get(userId, targetId);
+        Target target = getIncludingEnded(userId, targetId);
         target.validateCheckable(date, today());
         checkRepository.insertIfAbsent(targetId, date);
     }
 
     public void uncheck(Long userId, Long targetId, LocalDate date) {
-        get(userId, targetId);
+        Target target = getIncludingEnded(userId, targetId);
+        target.validateCheckable(date, today());
         checkRepository.deleteCheck(targetId, date);
     }
 
     private Target get(Long userId, Long targetId) {
-        return targetRepository.findByIdAndUserId(targetId, userId)
+        return targetRepository.findByIdAndUserIdAndEndDateIsNull(targetId, userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.TARGET_NOT_FOUND));
     }
 
     private LocalDate today() {
         return LocalDate.now(clock);
+    }
+
+    // 종료된 목표도 활성 기간 내 과거 기록은 수정할 수 있어야 함 (daily 화면과 규칙 일치)
+    private Target getIncludingEnded(Long userId, Long targetId) {
+        return targetRepository.findByIdAndUserId(targetId, userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.TARGET_NOT_FOUND));
     }
 }

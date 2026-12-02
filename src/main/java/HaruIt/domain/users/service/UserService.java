@@ -8,11 +8,13 @@ import HaruIt.domain.users.dto.ProfileUpdateRequest;
 import HaruIt.domain.users.dto.SleepSettingDto;
 import HaruIt.domain.users.entity.Device;
 import HaruIt.domain.users.entity.User;
+import HaruIt.domain.users.event.UserWithdrawnEvent;
 import HaruIt.domain.users.repository.DeviceRepository;
 import HaruIt.domain.users.repository.UserRepository;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Service
 @Transactional
@@ -29,6 +32,7 @@ public class UserService {
     private final DeviceRepository deviceRepository;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public ProfileResponse getProfile(Long userId) {
@@ -52,6 +56,8 @@ public class UserService {
 
     public void withdraw(Long userId) {
         User user = getUser(userId);
+        // 동기 리스너 → 같은 트랜잭션에서 records/targets/timer 데이터 삭제 (실패 시 탈퇴 전체 롤백)
+        eventPublisher.publishEvent(new UserWithdrawnEvent(userId));
         deviceRepository.deleteAllByUserId(userId);
         userRepository.delete(user);
     }
@@ -89,6 +95,7 @@ public class UserService {
     }
 
     public void unregisterDevice(Long userId, String token) {
+        Objects.requireNonNull(userId, "userId");
         deviceRepository.deleteByTokenAndUserId(token, userId);
     }
 
