@@ -2,6 +2,7 @@ package HaruIt.domain.records.repository;
 
 import HaruIt.domain.records.entity.Sleep;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -26,4 +27,8 @@ public interface SleepRepository extends JpaRepository<Sleep, Long> {
                           @Param("bedTime") LocalDateTime bedTime,
                           @Param("wakeTime") LocalDateTime wakeTime,
                           @Param("excludeId") Long excludeId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from Sleep s where s.userId = :userId")
+    void deleteAllByUserId(@Param("userId") Long userId);
 }
