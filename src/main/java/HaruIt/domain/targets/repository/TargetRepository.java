@@ -2,6 +2,7 @@ package HaruIt.domain.targets.repository;
 
 import HaruIt.domain.targets.entity.Target;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -22,4 +23,8 @@ public interface TargetRepository extends JpaRepository<Target, Long> {
     """)
     List<Target> findAllActiveBetween(@Param("userId") Long userId,
                                       @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from Target t where t.userId = :userId")
+    void deleteAllByUserId(@Param("userId") Long userId);
 }
