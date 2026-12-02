@@ -6,6 +6,7 @@ import java.util.Objects;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -30,6 +31,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ErrorCode errorCode = e.getErrorCode();
         log.warn("[{}] {}", errorCode.getCode(), e.getMessage());
         return createProblemDetail(errorCode, e.getMessage());
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrity(DataIntegrityViolationException e) {
+        if (DbErrors.isDuplicateKey(e)) {
+            log.warn("[{}] duplicate key: constraint={}", ErrorCode.DATA_CONFLICT.getCode(), DbErrors.constraintName(e));
+            return createProblemDetail(ErrorCode.DATA_CONFLICT, ErrorCode.DATA_CONFLICT.getMessage());
+        }
+        log.error("Data integrity violation", e);
+        return createProblemDetail(ErrorCode.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL_SERVER_ERROR.getMessage());
     }
 
     @Override
