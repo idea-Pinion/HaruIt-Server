@@ -26,9 +26,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ActiveProfiles("test")
 @Import(TestcontainersConfig.class)
 class UserWithdrawAuthDataTest {
-    private static final List<String> AUTH_TABLES = List.of(
-            "auth_verification_challenges", "auth_email_send_logs", "auth_email_rate_limits");
-
     @Autowired private UserService userService;
     @Autowired private UserRepository userRepository;
     @Autowired private AuthVerificationChallengeRepository challengeRepository;
@@ -40,11 +37,11 @@ class UserWithdrawAuthDataTest {
     void 탈퇴하면_해당_이메일의_인증_데이터가_삭제된다() {
         User user = saveUser();
         saveAuthData(user.getEmail());
-        AUTH_TABLES.forEach(table -> assertThat(countByEmail(table, user.getEmail())).as(table).isPositive());
+        emailTables().forEach(table -> assertThat(countByEmail(table, user.getEmail())).as(table).isPositive());
 
         userService.withdraw(user.getId());
 
-        AUTH_TABLES.forEach(table -> assertThat(countByEmail(table, user.getEmail())).as(table).isZero());
+        emailTables().forEach(table -> assertThat(countByEmail(table, user.getEmail())).as(table).isZero());
     }
 
     @Test
@@ -56,7 +53,7 @@ class UserWithdrawAuthDataTest {
 
         userService.withdraw(user.getId());
 
-        AUTH_TABLES.forEach(table -> assertThat(countByEmail(table, other.getEmail())).as(table).isPositive());
+        emailTables().forEach(table -> assertThat(countByEmail(table, other.getEmail())).as(table).isPositive());
     }
 
     private User saveUser() {
@@ -73,5 +70,12 @@ class UserWithdrawAuthDataTest {
     private long countByEmail(String table, String email) {
         return jdbcTemplate.queryForObject(
                 "select count(*) from " + table + " where email = ?", Long.class, email);
+    }
+
+    private List<String> emailTables() {
+        return jdbcTemplate.queryForList("""
+            select table_name from information_schema.columns
+            where table_schema = database() and column_name = 'email' and table_name <> 'users'
+            """, String.class);
     }
 }
