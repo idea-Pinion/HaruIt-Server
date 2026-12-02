@@ -11,6 +11,8 @@ import HaruIt.global.exception.ErrorCode;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.web.authentication.logout.CookieClearingLogoutHandler;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
 import HaruIt.domain.users.entity.User;
@@ -137,11 +139,9 @@ public class AuthController {
             HttpServletRequest request,
             HttpServletResponse response) {
 
-        new SecurityContextLogoutHandler().logout(
-                request,
-                response,
-                SecurityContextHolder.getContext().getAuthentication()
-        );
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        new SecurityContextLogoutHandler().logout(request, response, authentication);
+        new CookieClearingLogoutHandler("JSESSIONID").logout(request, response, authentication);
 
         return ResponseEntity.ok("로그아웃되었습니다.");
     }
