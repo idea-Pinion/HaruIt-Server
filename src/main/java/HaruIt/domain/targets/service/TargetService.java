@@ -33,7 +33,7 @@ public class TargetService {
 
     @Transactional(readOnly = true)
     public List<TargetResponse> getAll(Long userId) {
-        List<Target> targets = targetRepository.findAllByUserIdOrderByIdDesc(userId);
+        List<Target> targets = targetRepository.findAllByUserIdAndEndDateIsNullOrderByIdDesc(userId);
         if (targets.isEmpty()) return List.of();
 
         List<Long> ids = targets.stream().map(Target::getId).toList();
@@ -53,8 +53,14 @@ public class TargetService {
 
     public void delete(Long userId, Long targetId) {
         Target target = get(userId, targetId);
-        checkRepository.deleteAllByTargetId(targetId);
-        targetRepository.delete(target);
+        LocalDate today = today();
+        if (!target.getStartDate().isBefore(today)) {
+            checkRepository.deleteAllByTargetId(targetId);
+            targetRepository.delete(target);
+            return;
+        }
+        target.end(today);
+        checkRepository.deleteAllByTargetIdFrom(targetId, today);
     }
 
     @Transactional(readOnly = true)
@@ -86,7 +92,7 @@ public class TargetService {
     }
 
     private Target get(Long userId, Long targetId) {
-        return targetRepository.findByIdAndUserId(targetId, userId)
+        return targetRepository.findByIdAndUserIdAndEndDateIsNull(targetId, userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.TARGET_NOT_FOUND));
     }
 
