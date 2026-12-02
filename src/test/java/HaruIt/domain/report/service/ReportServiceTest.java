@@ -123,4 +123,16 @@ class ReportServiceTest {
 
         assertThat(summary.avgCondition()).isEqualTo(4.3);
     }
+
+    @Test
+    void 평균의_소수_둘째_자리가_5면_올림한다() {
+        when(conditionRepository.findAllByUserIdAndRecordDateBetweenOrderByRecordDateAsc(eq(1L), any(), any()))
+                .thenReturn(List.of(
+                        new Condition(1L, MONDAY, 4, null),
+                        new Condition(1L, MONDAY.plusDays(1), 4, null),
+                        new Condition(1L, MONDAY.plusDays(2), 4, null),
+                        new Condition(1L, MONDAY.plusDays(3), 5, null)));   // 17 / 4 = 4.25
+
+        assertThat(service.getWeekly(1L, MONDAY).summary().avgCondition()).isEqualTo(4.3);
+    }
 }
