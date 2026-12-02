@@ -59,6 +59,7 @@ public class TargetService {
             targetRepository.delete(target);
             return;
         }
+        // bulk delete가 영속성 컨텍스트를 비우므로(clearAutomatically) 종료 처리를 먼저 해야 함
         target.end(today);
         checkRepository.deleteAllByTargetIdFrom(targetId, today);
     }
