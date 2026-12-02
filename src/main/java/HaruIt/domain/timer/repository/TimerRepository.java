@@ -17,7 +17,7 @@ public interface TimerRepository extends JpaRepository<Timer, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Timer> findWithLockByUserId(Long userId);
 
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query("delete from Timer t where t.userId = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);
 }

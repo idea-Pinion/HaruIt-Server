@@ -15,7 +15,7 @@ public interface DeviceRepository extends JpaRepository<Device, Long> {
     @Query("delete from Device d where d.token = :token and d.user.id = :userId")
     int deleteByTokenAndUserId(@Param("token") String token, @Param("userId") Long userId);
 
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query("delete from Device d where d.user.id = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);
 }

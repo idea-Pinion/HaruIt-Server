@@ -28,7 +28,7 @@ public interface SleepRepository extends JpaRepository<Sleep, Long> {
                           @Param("wakeTime") LocalDateTime wakeTime,
                           @Param("excludeId") Long excludeId);
 
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query("delete from Sleep s where s.userId = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);
 }

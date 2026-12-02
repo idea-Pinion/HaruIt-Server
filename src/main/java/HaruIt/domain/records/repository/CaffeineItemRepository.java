@@ -14,7 +14,7 @@ public interface CaffeineItemRepository extends JpaRepository<CaffeineItem, Long
     @Query("select i from CaffeineItem i where i.id = :id and (i.userId is null or i.userId = :userId)")
     Optional<CaffeineItem> findUsable(@Param("id") Long id, @Param("userId") Long userId);
 
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query("delete from CaffeineItem i where i.userId = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);
 }

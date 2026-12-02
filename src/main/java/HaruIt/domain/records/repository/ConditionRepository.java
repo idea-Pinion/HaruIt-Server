@@ -16,7 +16,7 @@ public interface ConditionRepository extends JpaRepository<Condition, Long> {
     List<Condition> findAllByUserIdAndRecordDateBetweenOrderByRecordDateAsc(Long userId, LocalDate from, LocalDate to);
     Optional<Condition> findByUserIdAndRecordDate(Long userId, LocalDate recordDate);
 
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query("delete from Condition c where c.userId = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);
 }

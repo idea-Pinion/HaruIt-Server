@@ -24,7 +24,7 @@ public interface TargetRepository extends JpaRepository<Target, Long> {
     List<Target> findAllActiveBetween(@Param("userId") Long userId,
                                       @Param("from") LocalDate from, @Param("to") LocalDate to);
 
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query("delete from Target t where t.userId = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);
 }

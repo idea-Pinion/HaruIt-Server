@@ -14,7 +14,7 @@ public interface StudyRepository extends JpaRepository<Study, Long> {
     Optional<Study> findByIdAndUserId(Long id, Long userId);
     List<Study> findAllByUserIdAndStudyDateBetweenOrderByStudyDateAscIdAsc(Long userId, LocalDate from, LocalDate to);
 
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query("delete from Study s where s.userId = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);
 }

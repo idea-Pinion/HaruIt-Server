@@ -15,7 +15,7 @@ public interface CaffeineIntakeRepository extends JpaRepository<CaffeineIntake, 
     List<CaffeineIntake> findAllByUserIdAndIntakeAtGreaterThanEqualAndIntakeAtLessThanOrderByIntakeAtAsc(
             Long userId, LocalDateTime from, LocalDateTime to);
 
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query("delete from CaffeineIntake i where i.userId = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);
 }
