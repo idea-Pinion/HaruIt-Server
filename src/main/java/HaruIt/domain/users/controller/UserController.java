@@ -1,11 +1,6 @@
 package HaruIt.domain.users.controller;
 
-import HaruIt.domain.users.dto.DeviceRegisterRequest;
-import HaruIt.domain.users.dto.NotificationSettingDto;
-import HaruIt.domain.users.dto.PasswordChangeRequest;
-import HaruIt.domain.users.dto.ProfileResponse;
-import HaruIt.domain.users.dto.ProfileUpdateRequest;
-import HaruIt.domain.users.dto.SleepSettingDto;
+import HaruIt.domain.users.dto.*;
 import HaruIt.domain.users.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -77,5 +72,12 @@ public class UserController {
     public void registerDevice(@AuthenticationPrincipal Long userId,
                                          @RequestBody @Valid DeviceRegisterRequest req) {
         userService.registerDevice(userId, req);
+    }
+
+    @DeleteMapping("/devices")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unregisterDevice(@AuthenticationPrincipal Long userId,
+                                 @RequestBody @Valid DeviceUnregisterRequest req) {
+        userService.unregisterDevice(userId, req.token());
     }
 }
