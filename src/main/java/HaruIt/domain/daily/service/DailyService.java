@@ -38,7 +38,7 @@ public class DailyService {
     private final Clock clock;
 
     public DailyResponse get(Long userId, LocalDate date) {
-        List<Target> targets = targetRepository.findAllByUserIdAndStartDateLessThanEqualOrderByIdAsc(userId, date);
+        List<Target> targets = targetRepository.findAllActiveBetween(userId, date, date);
         Set<Long> checkedIds = targets.isEmpty() ? Set.of()
                 : targetCheckRepository.findCheckedTargetIds(targets.stream().map(Target::getId).toList(), date);
 
