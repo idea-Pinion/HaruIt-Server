@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Service
 @Transactional
@@ -94,6 +95,7 @@ public class UserService {
     }
 
     public void unregisterDevice(Long userId, String token) {
+        Objects.requireNonNull(userId, "userId");
         deviceRepository.deleteByTokenAndUserId(token, userId);
     }
 
