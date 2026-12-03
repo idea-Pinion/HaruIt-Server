@@ -4,6 +4,7 @@ import HaruIt.domain.auth.entity.AuthVerificationChallenge;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -26,4 +27,8 @@ public interface AuthVerificationChallengeRepository
     );
 
     void deleteByEmailAndPurpose(String email, String purpose);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from AuthVerificationChallenge c where c.email = :email")
+    void deleteAllByEmail(@Param("email") String email);
 }
