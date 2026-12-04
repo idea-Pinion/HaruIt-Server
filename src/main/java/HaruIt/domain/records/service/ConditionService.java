@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -66,9 +67,7 @@ public class ConditionService {
 
     public void upsert(Long userId, LocalDate date, int score, String memo) {
         checkNotFuture(date);
-        repository.findByUserIdAndRecordDate(userId, date).ifPresentOrElse(
-                c -> c.update(score, memo == null ? c.getMemo() : memo),
-                () -> repository.save(new Condition(userId, date, score, memo))
-        );
+        Condition.validate(score, memo);
+        repository.upsert(userId, date, score, Condition.normalizeMemo(memo), memo == null, LocalDateTime.now(clock));
     }
 }
