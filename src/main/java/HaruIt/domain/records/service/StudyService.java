@@ -24,6 +24,7 @@ public class StudyService {
 
     public StudyResponse create(Long userId, StudyRequest req) {
         checkNotFuture(req.studyDate());
+        checkDailyLimit(userId, req.studyDate(), req.minutes(), null);
         Study record = new Study(userId, req.studyDate(), req.subject(), req.minutes());
         return StudyResponse.from(repository.save(record));
     }
@@ -38,6 +39,7 @@ public class StudyService {
     public StudyResponse update(Long userId, Long recordId, StudyRequest req) {
         Study record = get(userId, recordId);
         checkNotFuture(req.studyDate());
+        checkDailyLimit(userId, req.studyDate(), req.minutes(), recordId);
         record.update(req.studyDate(), req.subject(), req.minutes());
         return StudyResponse.from(record);
     }
@@ -49,6 +51,12 @@ public class StudyService {
     private void checkNotFuture(LocalDate date) {
         if (date.isAfter(LocalDate.now(clock)))
             throw new CustomException(ErrorCode.FUTURE_RECORD);
+    }
+
+    private void checkDailyLimit(Long userId, LocalDate date, int minutes, Long excludeId) {
+        int used = repository.sumMinutes(userId, date, excludeId);
+        if (used + minutes > Study.MAX_MINUTES_PER_DAY)
+            throw new CustomException(ErrorCode.STUDY_DAILY_LIMIT_EXCEEDED);
     }
 
     private Study get(Long userId, Long recordId) {

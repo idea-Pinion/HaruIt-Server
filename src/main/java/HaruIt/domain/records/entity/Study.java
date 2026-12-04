@@ -22,12 +22,12 @@ import java.time.LocalDate;
 @Table(
         name = "study",
         indexes = @Index(name = "idx_study_user_date",
-        columnList = "user_id, study_date")
+                columnList = "user_id, study_date")
 )
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Study extends BaseTimeEntity {
     private static final int MAX_SUBJECT_LENGTH = 30;
-    private static final int MAX_MINUTES = 24 * 60;
+    public static final int MAX_MINUTES_PER_DAY = 24 * 60;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -53,7 +53,7 @@ public class Study extends BaseTimeEntity {
     public void update(LocalDate studyDate, String subject, int minutes) {
         if (subject == null || subject.isBlank() || subject.length() > MAX_SUBJECT_LENGTH)
             throw new CustomException(ErrorCode.INVALID_INPUT, "과목은 1~30자여야 합니다.");
-        if (minutes <= 0 || minutes > MAX_MINUTES)
+        if (minutes <= 0 || minutes > MAX_MINUTES_PER_DAY)
             throw new CustomException(ErrorCode.INVALID_INPUT, "학습 시간은 1~1440분이어야 합니다.");
         this.studyDate = studyDate;
         this.subject = subject;

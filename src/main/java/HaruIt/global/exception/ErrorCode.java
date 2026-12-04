@@ -41,6 +41,7 @@ public enum ErrorCode {
     CONDITION_ALREADY_EXISTS(HttpStatus.CONFLICT, "R005", "해당 날짜의 컨디션 기록이 이미 있습니다."),
     CAFFEINE_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "R006", "음료를 찾을 수 없습니다."),
     PRESET_ITEM_NOT_DELETABLE(HttpStatus.BAD_REQUEST, "R007", "기본 음료는 삭제할 수 없습니다."),
+    STUDY_DAILY_LIMIT_EXCEEDED(HttpStatus.BAD_REQUEST, "R008", "하루 공부 시간은 24시간을 넘을 수 없습니다."),
 
     TARGET_NOT_FOUND(HttpStatus.NOT_FOUND, "T001", "목표를 찾을 수 없습니다."),
     INVALID_CHECK_DATE(HttpStatus.BAD_REQUEST, "T002", "체크할 수 없는 날짜입니다."),
