@@ -1,6 +1,5 @@
 package HaruIt.domain.users.service;
 
-import HaruIt.TestcontainersConfig;
 import HaruIt.domain.users.dto.DeviceRegisterRequest;
 import HaruIt.domain.users.entity.Platform;
 import HaruIt.domain.users.entity.User;
@@ -8,12 +7,10 @@ import HaruIt.domain.users.repository.UserRepository;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
 import HaruIt.support.ConcurrentRunner;
+import HaruIt.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.ActiveProfiles;
 
 import java.util.List;
 import java.util.Map;
@@ -22,9 +19,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest
-@ActiveProfiles("test")
-@Import(TestcontainersConfig.class)
+@IntegrationTest
 class DeviceRegisterConcurrencyTest {
     @Autowired private UserService userService;
     @Autowired private UserRepository userRepository;

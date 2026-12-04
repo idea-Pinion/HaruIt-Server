@@ -1,13 +1,10 @@
 package HaruIt.domain.users.controller;
 
-import HaruIt.TestcontainersConfig;
 import HaruIt.domain.users.entity.User;
 import HaruIt.domain.users.repository.UserRepository;
+import HaruIt.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
@@ -16,7 +13,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
@@ -33,10 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * 회원 탈퇴 시 세션 무효화 검증
  * - 로그인(AuthController)과 같은 방식으로 세션에 SecurityContext를 넣어 실제 세션 인증 흐름을 재현한다.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-@Import(TestcontainersConfig.class)
+@IntegrationTest
 class UserWithdrawApiTest {
     @Autowired private MockMvc mvc;
     @Autowired private UserRepository userRepository;

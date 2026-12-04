@@ -1,16 +1,13 @@
 package HaruIt.domain.records.service;
 
-import HaruIt.TestcontainersConfig;
 import HaruIt.domain.records.entity.Condition;
 import HaruIt.domain.records.repository.ConditionRepository;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
 import HaruIt.support.ConcurrentRunner;
+import HaruIt.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.ActiveProfiles;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -19,9 +16,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest
-@ActiveProfiles("test")
-@Import(TestcontainersConfig.class)
+@IntegrationTest
 class ConditionUpsertConcurrencyTest {
     private static final LocalDate DATE = LocalDate.of(2026, 11, 10);
 

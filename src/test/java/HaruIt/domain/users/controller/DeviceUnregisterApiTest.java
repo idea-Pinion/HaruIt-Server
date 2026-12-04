@@ -1,22 +1,18 @@
 package HaruIt.domain.users.controller;
 
-import HaruIt.TestcontainersConfig;
 import HaruIt.domain.users.dto.DeviceRegisterRequest;
 import HaruIt.domain.users.entity.Platform;
 import HaruIt.domain.users.entity.User;
 import HaruIt.domain.users.repository.DeviceRepository;
 import HaruIt.domain.users.repository.UserRepository;
 import HaruIt.domain.users.service.UserService;
+import HaruIt.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
@@ -28,10 +24,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-@Import(TestcontainersConfig.class)
+@IntegrationTest
 class DeviceUnregisterApiTest {
     @Autowired private MockMvc mvc;
     @Autowired private UserService userService;
