@@ -1,18 +1,14 @@
 package HaruIt.global.config;
 
-import HaruIt.TestcontainersConfig;
 import HaruIt.domain.users.entity.User;
 import HaruIt.domain.users.repository.UserRepository;
+import HaruIt.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
@@ -24,10 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-@Import(TestcontainersConfig.class)
+@IntegrationTest
 class SecurityRulesTest {
     @Autowired private MockMvc mvc;
     @Autowired private UserRepository userRepository;
@@ -54,6 +47,13 @@ class SecurityRulesTest {
         mvc.perform(get("/actuator/health/readiness"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
+    void 비로그인으로_health_외_actuator_엔드포인트는_401이다() throws Exception {
+        // permitAll은 /actuator/health/** 만. info 등 나머지 actuator는 인증 필요
+        mvc.perform(get("/actuator/info"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

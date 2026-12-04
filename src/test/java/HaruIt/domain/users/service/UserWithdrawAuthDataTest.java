@@ -1,6 +1,5 @@
 package HaruIt.domain.users.service;
 
-import HaruIt.TestcontainersConfig;
 import HaruIt.domain.auth.entity.AuthEmailRateLimit;
 import HaruIt.domain.auth.entity.AuthEmailSendLog;
 import HaruIt.domain.auth.entity.AuthVerificationChallenge;
@@ -9,12 +8,10 @@ import HaruIt.domain.auth.repository.AuthEmailSendLogRepository;
 import HaruIt.domain.auth.repository.AuthVerificationChallengeRepository;
 import HaruIt.domain.users.entity.User;
 import HaruIt.domain.users.repository.UserRepository;
+import HaruIt.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.ActiveProfiles;
 
 import java.time.Instant;
 import java.util.List;
@@ -22,9 +19,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest
-@ActiveProfiles("test")
-@Import(TestcontainersConfig.class)
+@IntegrationTest
 class UserWithdrawAuthDataTest {
     @Autowired private UserService userService;
     @Autowired private UserRepository userRepository;

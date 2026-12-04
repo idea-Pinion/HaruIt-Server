@@ -1,6 +1,5 @@
 package HaruIt.global.exception;
 
-import HaruIt.TestcontainersConfig;
 import HaruIt.domain.records.dto.request.ConditionCreateRequest;
 import HaruIt.domain.records.service.ConditionService;
 import HaruIt.domain.timer.dto.TimerStartRequest;
@@ -8,12 +7,10 @@ import HaruIt.domain.timer.entity.Timer;
 import HaruIt.domain.timer.repository.TimerRepository;
 import HaruIt.domain.timer.service.TimerService;
 import HaruIt.support.ConcurrentRunner;
+import HaruIt.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.test.context.ActiveProfiles;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -23,9 +20,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
-@SpringBootTest
-@ActiveProfiles("test")
-@Import(TestcontainersConfig.class)
+@IntegrationTest
 class DuplicateKeyConflictTest {
     private static final int THREADS = 10;
 
