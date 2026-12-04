@@ -51,10 +51,4 @@ public class Device extends BaseTimeEntity {
         this.platform = platform;
         this.lastSeenAt = now;
     }
-
-    public void reassign(User user, Platform platform, LocalDateTime now) {
-        this.user = user;
-        this.platform = platform;
-        this.lastSeenAt = now;
-    }
 }

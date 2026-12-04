@@ -52,11 +52,19 @@ public class Condition extends BaseTimeEntity {
     }
 
     public void update(int score, String memo) {
+        validate(score, memo);
+        this.score = score;
+        this.memo = normalizeMemo(memo);
+    }
+
+    public static void validate(int score, String memo) {
         if (score < 1 || score > 5)
             throw new CustomException(ErrorCode.INVALID_INPUT, "컨디션 점수는 1~5 사이여야 합니다.");
         if (memo != null && memo.length() > 200)
             throw new CustomException(ErrorCode.INVALID_INPUT, "메모는 200자 이하여야 합니다.");
-        this.score = score;
-        this.memo = (memo == null || memo.isBlank()) ? null : memo;
+    }
+
+    public static String normalizeMemo(String memo) {
+        return (memo == null || memo.isBlank()) ? null : memo;
     }
 }
