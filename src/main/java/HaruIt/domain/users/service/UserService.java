@@ -83,7 +83,8 @@ public class UserService {
     }
 
     public void registerDevice(Long userId, DeviceRegisterRequest req) {
-        getUser(userId);
+        if (!userRepository.existsById(userId))
+            throw new CustomException(ErrorCode.USER_NOT_FOUND);
         deviceRepository.upsert(userId, req.token(), req.platform().name(), LocalDateTime.now(clock));
     }
 
