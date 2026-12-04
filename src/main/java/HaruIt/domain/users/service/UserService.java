@@ -6,7 +6,6 @@ import HaruIt.domain.users.dto.PasswordChangeRequest;
 import HaruIt.domain.users.dto.ProfileResponse;
 import HaruIt.domain.users.dto.ProfileUpdateRequest;
 import HaruIt.domain.users.dto.SleepSettingDto;
-import HaruIt.domain.users.entity.Device;
 import HaruIt.domain.users.entity.User;
 import HaruIt.domain.users.event.UserWithdrawnEvent;
 import HaruIt.domain.users.repository.DeviceRepository;
@@ -84,13 +83,8 @@ public class UserService {
     }
 
     public void registerDevice(Long userId, DeviceRegisterRequest req) {
-        User user = getUser(userId);
-        LocalDateTime now = LocalDateTime.now(clock);
-        deviceRepository.findByToken(req.token())
-                .ifPresentOrElse(
-                        device -> device.reassign(user, req.platform(), now),
-                        () -> deviceRepository.save(new Device(user, req.token(), req.platform(), now))
-                );
+        getUser(userId);
+        deviceRepository.upsert(userId, req.token(), req.platform().name(), LocalDateTime.now(clock));
     }
 
     public void unregisterDevice(Long userId, String token) {

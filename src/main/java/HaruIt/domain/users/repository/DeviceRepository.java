@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 public interface DeviceRepository extends JpaRepository<Device, Long> {
@@ -18,4 +19,19 @@ public interface DeviceRepository extends JpaRepository<Device, Long> {
     @Modifying(flushAutomatically = true)
     @Query("delete from Device d where d.user.id = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            insert into device (user_id, token, platform, last_seen_at, created_at, updated_at)
+            values (:userId, :token, :platform, :now, :now, :now) as new
+            on duplicate key update
+                user_id = new.user_id,
+                platform = new.platform,
+                last_seen_at = new.last_seen_at,
+                updated_at = new.updated_at
+            """, nativeQuery = true)
+    void upsert(@Param("userId") Long userId,
+                @Param("token") String token,
+                @Param("platform") String platform,
+                @Param("now") LocalDateTime now);
 }
