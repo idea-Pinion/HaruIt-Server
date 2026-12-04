@@ -6,6 +6,7 @@ import HaruIt.domain.records.entity.Sleep;
 import HaruIt.domain.records.repository.SleepRepository;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
+import HaruIt.global.util.WeekStart;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,7 @@ public class SleepService {
 
     @Transactional(readOnly = true)
     public List<SleepResponse> getWeek(Long userId, LocalDate weekStart) {
+        WeekStart.requireMonday(weekStart);
         return repository.findAllByUserIdAndSleepDateBetweenOrderByBedTimeAsc(userId, weekStart, weekStart.plusDays(6))
                 .stream().map(SleepResponse::from).toList();
     }

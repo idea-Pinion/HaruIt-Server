@@ -8,6 +8,7 @@ import HaruIt.domain.records.repository.ConditionRepository;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.DbErrors;
 import HaruIt.global.exception.ErrorCode;
+import HaruIt.global.util.WeekStart;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -41,6 +42,7 @@ public class ConditionService {
 
     @Transactional(readOnly = true)
     public List<ConditionResponse> getWeek(Long userId, LocalDate weekStart) {
+        WeekStart.requireMonday(weekStart);
         return repository.findAllByUserIdAndRecordDateBetweenOrderByRecordDateAsc(userId, weekStart, weekStart.plusDays(6))
                 .stream().map(ConditionResponse::from).toList();
     }
