@@ -95,6 +95,24 @@ class TimerServiceTest {
         verify(studyRepository, never()).save(any());
     }
 
+    @Test
+    void 하루_상한을_넘으면_남은_시간만_기록한다() {
+        runningFor(Duration.ofMinutes(90));
+        when(studyRepository.sumMinutes(USER_ID, LocalDate.of(2026, 11, 29), null)).thenReturn(1400);
+
+        assertThat(service.stop(USER_ID)).hasValueSatisfying(r -> assertThat(r.minutes()).isEqualTo(40));
+    }
+
+    @Test
+    void 하루_상한에_이미_도달했으면_기록하지_않고_타이머만_삭제한다() {
+        Timer timer = runningFor(Duration.ofMinutes(90));
+        when(studyRepository.sumMinutes(USER_ID, LocalDate.of(2026, 11, 29), null)).thenReturn(1440);
+
+        assertThat(service.stop(USER_ID)).isEmpty();
+        verify(timerRepository).delete(timer);
+        verify(studyRepository, never()).save(any());
+    }
+
     private Timer runningFor(Duration elapsed) {
         Timer timer = new Timer(USER_ID, "수학", NOW.minus(elapsed));
         when(timerRepository.findWithLockByUserId(USER_ID)).thenReturn(Optional.of(timer));
