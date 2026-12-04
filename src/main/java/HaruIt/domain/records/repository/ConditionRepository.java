@@ -21,6 +21,8 @@ public interface ConditionRepository extends JpaRepository<Condition, Long> {
     @Query("delete from Condition c where c.userId = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);
 
+    // native upsert는 영속성 컨텍스트를 거치지 않으므로, 이미 로딩된 Condition이 stale해지지 않도록 clear 필요
+    // 점수/메모 검증이 없으므로 반드시 ConditionService.upsert()를 통해 호출할 것
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """
             insert into condition_record (user_id, record_date, score, memo, created_at, updated_at)

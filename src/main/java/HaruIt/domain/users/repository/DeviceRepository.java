@@ -20,6 +20,7 @@ public interface DeviceRepository extends JpaRepository<Device, Long> {
     @Query("delete from Device d where d.user.id = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);
 
+    // native upsert는 영속성 컨텍스트를 거치지 않으므로, 이미 로딩된 Device가 stale해지지 않도록 clear 필요
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """
             insert into device (user_id, token, platform, last_seen_at, created_at, updated_at)
