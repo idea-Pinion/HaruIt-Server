@@ -6,6 +6,7 @@ import HaruIt.domain.records.entity.Study;
 import HaruIt.domain.records.repository.StudyRepository;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
+import HaruIt.global.util.WeekStart;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,7 @@ public class StudyService {
 
     @Transactional(readOnly = true)
     public List<StudyResponse> getWeek(Long userId, LocalDate weekStart) {
+        WeekStart.requireMonday(weekStart);
         return repository.findAllByUserIdAndStudyDateBetweenOrderByStudyDateAscIdAsc(userId, weekStart, weekStart.plusDays(6))
                 .stream().map(StudyResponse::from).toList();
     }
