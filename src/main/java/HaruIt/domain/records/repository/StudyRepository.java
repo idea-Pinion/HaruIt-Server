@@ -17,4 +17,13 @@ public interface StudyRepository extends JpaRepository<Study, Long> {
     @Modifying(flushAutomatically = true)
     @Query("delete from Study s where s.userId = :userId")
     void deleteAllByUserId(@Param("userId") Long userId);
+
+    @Query("""
+            select coalesce(sum(s.minutes), 0) from Study s
+            where s.userId = :userId and s.studyDate = :date
+              and (:excludeId is null or s.id <> :excludeId)
+            """)
+    int sumMinutes(@Param("userId") Long userId,
+                   @Param("date") LocalDate date,
+                   @Param("excludeId") Long excludeId);
 }

@@ -66,7 +66,18 @@ public class TimerService {
         if (minutes < 1) return Optional.empty();
 
         LocalDate studyDate = LocalDate.ofInstant(timer.getStartedAt(), clock.getZone());
-        Study record = new Study(userId, studyDate, timer.getSubject(), (int) minutes);
+
+        int remaining = Study.MAX_MINUTES_PER_DAY - studyRepository.sumMinutes(userId, studyDate, null);
+        if (remaining <= 0) {
+            log.info("[timer] 하루 학습 상한 도달로 기록 없이 종료 userId={}, date={}", userId, studyDate);
+            return Optional.empty();
+        }
+        int recordMinutes = (int) Math.min(minutes, remaining);
+        if (recordMinutes < minutes)
+            log.info("[timer] 하루 학습 상한으로 기록 시간 조정 userId={}, date={}, {}분 → {}분",
+                    userId, studyDate, minutes, recordMinutes);
+
+        Study record = new Study(userId, studyDate, timer.getSubject(), recordMinutes);
         return Optional.of(StudyResponse.from(studyRepository.save(record)));
     }
 }
