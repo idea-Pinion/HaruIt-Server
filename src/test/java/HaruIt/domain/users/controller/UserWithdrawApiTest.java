@@ -18,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -41,7 +42,8 @@ class UserWithdrawApiTest {
                 .andExpect(status().isOk());
 
         mvc.perform(delete("/api/users/me").cookie(session))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().maxAge(LoginSessions.SESSION_COOKIE, 0));
 
         mvc.perform(get("/api/users/me").cookie(session))
                 .andExpect(status().isUnauthorized());

@@ -21,6 +21,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -73,7 +74,8 @@ class SessionTerminationApiTest {
         Cookie laptop = LoginSessions.login(mvc, user.getEmail(), PASSWORD);
 
         mvc.perform(post("/api/auth/logout").cookie(phone))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(cookie().maxAge(LoginSessions.SESSION_COOKIE, 0));
 
         mvc.perform(get("/api/users/me").cookie(phone))
                 .andExpect(status().isUnauthorized());
