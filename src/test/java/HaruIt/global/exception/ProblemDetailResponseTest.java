@@ -26,7 +26,7 @@ class ProblemDetailResponseTest {
 
     @Test
     void 요청값_검증에_실패하면_400_C001과_필드별_에러를_반환한다() throws Exception {
-        mvc.perform(post("/records/study").with(authentication(auth())).with(csrf())
+        mvc.perform(post("/api/records/study").with(authentication(auth())).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"studyDate\":\"2026-11-10\",\"subject\":\"수학\",\"minutes\":0}"))
                 .andExpect(status().isBadRequest())
@@ -38,7 +38,7 @@ class ProblemDetailResponseTest {
 
     @Test
     void 요청_본문을_읽을_수_없으면_400_C002다() throws Exception {
-        mvc.perform(post("/records/study").with(authentication(auth())).with(csrf())
+        mvc.perform(post("/api/records/study").with(authentication(auth())).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{"))
                 .andExpect(status().isBadRequest())
@@ -47,8 +47,7 @@ class ProblemDetailResponseTest {
 
     @Test
     void 비즈니스_예외는_ErrorCode의_상태와_코드로_응답한다() throws Exception {
-        // 실행 중인 타이머가 없는 사용자 → TIMER_NOT_RUNNING
-        mvc.perform(post("/timer/stop").with(authentication(auth())).with(csrf()))
+        mvc.perform(post("/api/timer/stop").with(authentication(auth())).with(csrf()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("TM002"))
                 .andExpect(jsonPath("$.title").value("TIMER_NOT_RUNNING"));

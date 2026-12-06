@@ -27,7 +27,7 @@ class SecurityRulesTest {
 
     @Test
     void 비로그인으로_보호된_API를_호출하면_401이다() throws Exception {
-        mvc.perform(get("/users/me"))
+        mvc.perform(get("/api/users/me"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -35,7 +35,7 @@ class SecurityRulesTest {
     void 로그인하면_보호된_API를_호출할_수_있다() throws Exception {
         User user = saveUser();
 
-        mvc.perform(get("/users/me").with(authentication(auth(user.getId()))))
+        mvc.perform(get("/api/users/me").with(authentication(auth(user.getId()))))
                 .andExpect(status().isOk());
     }
 
@@ -65,7 +65,7 @@ class SecurityRulesTest {
 
     @Test
     void CSRF_토큰_없이_상태를_바꾸는_요청은_403이다() throws Exception {
-        mvc.perform(post("/timer/start")
+        mvc.perform(post("/api/timer/start")
                         .with(authentication(auth(1L)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"subject\":\"수학\"}"))
