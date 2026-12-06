@@ -30,3 +30,11 @@ management:
     health:
       probes:
         enabled: true
+
+# 세션 쿠키 (#39: CSRF 토큰 대신 SameSite로 방어)
+server:
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax

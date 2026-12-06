@@ -11,3 +11,9 @@ logging:
   structured:
     format:
       console: ecs
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
