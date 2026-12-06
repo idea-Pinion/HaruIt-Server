@@ -37,7 +37,7 @@ class DeviceUnregisterApiTest {
         String token = "fcm-" + UUID.randomUUID();
         userService.registerDevice(user.getId(), new DeviceRegisterRequest(token, Platform.ANDROID));
 
-        mvc.perform(delete("/users/me/devices")
+        mvc.perform(delete("/api/users/me/devices")
                         .with(authentication(auth(user.getId())))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -49,7 +49,7 @@ class DeviceUnregisterApiTest {
 
     @Test
     void 빈_토큰은_400을_반환한다() throws Exception {
-        mvc.perform(delete("/users/me/devices")
+        mvc.perform(delete("/api/users/me/devices")
                         .with(authentication(auth(1L)))
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
