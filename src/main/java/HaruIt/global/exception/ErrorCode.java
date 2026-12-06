@@ -17,6 +17,7 @@ public enum ErrorCode {
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "C008", "지원하지 않는 Content-Type입니다."),
     DATA_CONFLICT(HttpStatus.CONFLICT, "C009", "이미 처리된 요청이거나 데이터가 충돌했습니다."),
     FORBIDDEN_ORIGIN(HttpStatus.FORBIDDEN, "C010", "허용되지 않은 출처의 요청입니다."),
+    UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "C011", "로그인이 필요합니다."),
     CLIENT_ERROR(HttpStatus.BAD_REQUEST, "C099", "잘못된 요청입니다."),
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "C999", "서버 내부 오류가 발생했습니다."),
 

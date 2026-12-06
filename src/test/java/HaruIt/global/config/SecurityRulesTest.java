@@ -18,6 +18,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -29,7 +30,10 @@ class SecurityRulesTest {
     @Test
     void 비로그인으로_보호된_API를_호출하면_401이다() throws Exception {
         mvc.perform(get("/api/users/me"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("C011"))
+                .andExpect(jsonPath("$.title").value("UNAUTHENTICATED"));
     }
 
     @Test
@@ -53,7 +57,8 @@ class SecurityRulesTest {
     @Test
     void 비로그인으로_health_외_actuator_엔드포인트는_401이다() throws Exception {
         mvc.perform(get("/actuator/info"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("C011"));
     }
 
     @Test
@@ -72,7 +77,11 @@ class SecurityRulesTest {
                         .header("Origin", "https://evil.example.com")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"subject\":\"수학\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("C010"))
+                .andExpect(jsonPath("$.title").value("FORBIDDEN_ORIGIN"))
+                .andExpect(jsonPath("$.detail").value("허용되지 않은 출처의 요청입니다: https://evil.example.com"));
     }
 
     @Test
