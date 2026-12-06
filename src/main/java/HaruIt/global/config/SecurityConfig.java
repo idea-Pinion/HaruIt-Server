@@ -35,7 +35,8 @@ public class SecurityConfig {
                 .securityContext(context -> context
                         .securityContextRepository(securityContextRepository))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(WebConfig.API_PREFIX + "/auth/**").permitAll()                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers(WebConfig.API_PREFIX + "/auth/**").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
