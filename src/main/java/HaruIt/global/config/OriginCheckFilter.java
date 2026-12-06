@@ -7,15 +7,21 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class OriginCheckFilter extends OncePerRequestFilter {
+
     private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
 
     private final Set<String> allowedOrigins;
 
     public OriginCheckFilter(String[] allowedOrigins) {
-        this.allowedOrigins = Set.of(allowedOrigins);
+        this.allowedOrigins = Arrays.stream(allowedOrigins)
+                .map(String::trim)
+                .map(o -> o.endsWith("/") ? o.substring(0, o.length() - 1) : o)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
