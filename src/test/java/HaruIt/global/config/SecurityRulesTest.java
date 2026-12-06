@@ -80,7 +80,8 @@ class SecurityRulesTest {
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("C010"))
-                .andExpect(jsonPath("$.title").value("FORBIDDEN_ORIGIN"));
+                .andExpect(jsonPath("$.title").value("FORBIDDEN_ORIGIN"))
+                .andExpect(jsonPath("$.detail").value("허용되지 않은 출처의 요청입니다: https://evil.example.com"));
     }
 
     @Test

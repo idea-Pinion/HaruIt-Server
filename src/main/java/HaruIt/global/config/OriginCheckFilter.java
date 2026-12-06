@@ -34,7 +34,8 @@ public class OriginCheckFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String origin = request.getHeader("Origin");
         if (!SAFE_METHODS.contains(request.getMethod()) && origin != null && !allowedOrigins.contains(origin)) {
-            CustomException ex = new CustomException(ErrorCode.FORBIDDEN_ORIGIN);
+            CustomException ex = new CustomException(ErrorCode.FORBIDDEN_ORIGIN,
+                    "허용되지 않은 출처의 요청입니다: " + origin);
             if (exceptionResolver.resolveException(request, response, null, ex) == null) {
                 response.sendError(ErrorCode.FORBIDDEN_ORIGIN.getStatus().value());
             }
