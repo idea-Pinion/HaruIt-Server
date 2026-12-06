@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -51,25 +52,41 @@ class SecurityRulesTest {
 
     @Test
     void 비로그인으로_health_외_actuator_엔드포인트는_401이다() throws Exception {
-        // permitAll은 /actuator/health/** 만. info 등 나머지 actuator는 인증 필요
         mvc.perform(get("/actuator/info"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void 비로그인으로도_CSRF_토큰을_발급받을_수_있다() throws Exception {
-        mvc.perform(get("/api/auth/csrf"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token").isNotEmpty());
+    void CSRF_토큰_없이도_상태를_바꾸는_요청을_처리한다() throws Exception {
+        mvc.perform(post("/api/timer/start")
+                        .with(authentication(auth(newUserId())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"subject\":\"수학\"}"))
+                .andExpect(status().isCreated());
     }
 
     @Test
-    void CSRF_토큰_없이_상태를_바꾸는_요청은_403이다() throws Exception {
+    void 허용되지_않은_Origin의_상태_변경_요청은_403이다() throws Exception {
         mvc.perform(post("/api/timer/start")
-                        .with(authentication(auth(1L)))
+                        .with(authentication(auth(newUserId())))
+                        .header("Origin", "https://evil.example.com")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"subject\":\"수학\"}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void 허용된_Origin의_상태_변경_요청은_처리한다() throws Exception {
+        mvc.perform(post("/api/timer/start")
+                        .with(authentication(auth(newUserId())))
+                        .header("Origin", "http://localhost:3000")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"subject\":\"수학\"}"))
+                .andExpect(status().isCreated());
+    }
+
+    private static Long newUserId() {
+        return ThreadLocalRandom.current().nextLong(1_000_000_000L, Long.MAX_VALUE);
     }
 
     private Authentication auth(Long userId) {
@@ -81,4 +98,5 @@ class SecurityRulesTest {
         String unique = UUID.randomUUID().toString().substring(0, 8);
         return userRepository.save(new User(unique + "@haruit.test", "encoded-password", "유저" + unique));
     }
+
 }

@@ -20,7 +20,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -39,7 +38,6 @@ class DeviceUnregisterApiTest {
 
         mvc.perform(delete("/api/users/me/devices")
                         .with(authentication(auth(user.getId())))
-                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"" + token + "\"}"))
                 .andExpect(status().isNoContent());
@@ -51,7 +49,6 @@ class DeviceUnregisterApiTest {
     void 빈_토큰은_400을_반환한다() throws Exception {
         mvc.perform(delete("/api/users/me/devices")
                         .with(authentication(auth(1L)))
-                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"\"}"))
                 .andExpect(status().isBadRequest());

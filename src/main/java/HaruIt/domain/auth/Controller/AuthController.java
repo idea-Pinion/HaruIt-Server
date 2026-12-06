@@ -22,7 +22,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 
 import java.util.Map;
@@ -34,12 +33,6 @@ public class AuthController {
     private final SignupService signupService;
     private final LoginService loginService;
     private final SecurityContextRepository securityContextRepository;
-
-    // POST, PUT, PATCH, DELETE 요청 전에 사용할 CSRF 토큰을 반환합니다.
-    @GetMapping("/csrf")
-    public Map<String, String> csrf(CsrfToken csrfToken) {
-        return Map.of("token", csrfToken.getToken());
-    }
 
     // 이메일 인증번호 전송
     @PostMapping("/email/send-code")

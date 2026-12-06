@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -38,7 +37,7 @@ class UserWithdrawApiTest {
         mvc.perform(get("/api/users/me").session(session))
                 .andExpect(status().isOk());
 
-        mvc.perform(delete("/api/users/me").session(session).with(csrf()))
+        mvc.perform(delete("/api/users/me").session(session))
                 .andExpect(status().isNoContent());
 
         assertThat(session.isInvalid()).isTrue();
@@ -52,10 +51,10 @@ class UserWithdrawApiTest {
         Long userId = user.getId();
         MockHttpSession session = loggedInSession(userId);
 
-        mvc.perform(delete("/api/users/me").session(session).with(csrf()))
+        mvc.perform(delete("/api/users/me").session(session))
                 .andExpect(status().isNoContent());
 
-        mvc.perform(post("/api/records/study").session(session).with(csrf())
+        mvc.perform(post("/api/records/study").session(session)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"studyDate\":\"2026-12-01\",\"subject\":\"수학\",\"minutes\":30}"))
                 .andExpect(status().isUnauthorized());
