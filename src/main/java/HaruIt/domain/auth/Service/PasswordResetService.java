@@ -1,4 +1,3 @@
-
 package HaruIt.domain.auth.Service;
 
 import HaruIt.domain.auth.dto.PasswordResetRequestDto;
@@ -19,10 +18,8 @@ public class PasswordResetService {
     private final PasswordEncoder passwordEncoder;
     private final SignupService signupService;
 
-    // 비밀번호 재설정
     @Transactional
-    public void resetPassword(PasswordResetRequestDto dto) {
-        // 토큰은 여기서 사용 즉시 삭제되므로 한 번만 쓸 수 있습니다.
+    public Long resetPassword(PasswordResetRequestDto dto) {
         String email = signupService.consumeResetToken(dto.getResetToken());
 
         User user = userRepository.findByEmail(email)
@@ -32,5 +29,6 @@ public class PasswordResetService {
                 passwordEncoder.encode(dto.getNewPassword());
 
         user.changePassword(encodedPassword);
+        return user.getId();
     }
 }
