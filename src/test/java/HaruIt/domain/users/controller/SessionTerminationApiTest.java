@@ -11,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.UUID;
 
@@ -40,18 +41,23 @@ class SessionTerminationApiTest {
     }
 
     @Test
-    void 비밀번호를_변경하면_현재_기기는_유지되고_다른_기기는_로그아웃된다() throws Exception {
+    void 비밀번호를_변경하면_현재_기기는_새_세션_ID로_유지되고_다른_기기와_기존_쿠키는_로그아웃된다() throws Exception {
         User user = saveUser();
         Cookie phone = LoginSessions.login(mvc, user.getEmail(), PASSWORD);
         Cookie laptop = LoginSessions.login(mvc, user.getEmail(), PASSWORD);
 
-        mvc.perform(patch("/api/users/me/password").cookie(phone)
+        MvcResult result = mvc.perform(patch("/api/users/me/password").cookie(phone)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"" + NEW_PASSWORD + "\"}"))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isNoContent())
+                .andReturn();
+        Cookie rotated = new Cookie(LoginSessions.SESSION_COOKIE,
+                result.getResponse().getCookie(LoginSessions.SESSION_COOKIE).getValue());
 
-        mvc.perform(get("/api/users/me").cookie(phone))
+        mvc.perform(get("/api/users/me").cookie(rotated))
                 .andExpect(status().isOk());
+        mvc.perform(get("/api/users/me").cookie(phone))   // 탈취됐을 수 있는 기존 쿠키
+                .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/users/me").cookie(laptop))
                 .andExpect(status().isUnauthorized());
         assertThat(sessionCount(user.getId())).isEqualTo(1);

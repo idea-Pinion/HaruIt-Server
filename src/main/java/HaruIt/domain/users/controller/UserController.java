@@ -51,6 +51,7 @@ public class UserController {
         userService.changePassword(userId, req);
         HttpSession current = request.getSession(false);
         sessionTerminator.terminateAllExcept(userId, current == null ? null : current.getId());
+        if (current != null) request.changeSessionId();
     }
 
     @DeleteMapping
