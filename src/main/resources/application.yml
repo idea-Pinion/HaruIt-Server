@@ -38,3 +38,9 @@ server:
       cookie:
         http-only: true
         same-site: lax
+
+
+# CSRF 2차 방어: 상태 변경 요청을 허용할 브라우저 Origin (쉼표 구분)
+haruit:
+  security:
+    allowed-origins: http://localhost:3000,http://localhost:5173

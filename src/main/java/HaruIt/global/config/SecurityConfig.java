@@ -1,5 +1,6 @@
 package HaruIt.global.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -11,6 +12,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.web.csrf.CsrfFilter;
 
 @Configuration
 public class SecurityConfig {
@@ -28,7 +30,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            SecurityContextRepository securityContextRepository
+            SecurityContextRepository securityContextRepository,
+            @Value("${haruit.security.allowed-origins}") String[] allowedOrigins
     ) throws Exception {
 
         http
@@ -40,14 +43,17 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
-                // CSRF 토큰 대신 세션 쿠키 SameSite=Lax로 방어 (#39)
-                // - 다른 사이트에서 보낸 POST/PATCH/DELETE에는 브라우저가 세션 쿠키를 붙이지 않음
-                // - 네이티브 앱은 브라우저 쿠키 자동 전송이 없어 CSRF 대상이 아님
-                // - 전제: 프론트와 API가 같은 사이트(같은 도메인 + /api 프록시)에서 서비스됨
+                // CSRF 방어 (#39): 토큰 대신 2중 방어
+                // 1) 세션 쿠키 SameSite=Lax → 다른 사이트의 POST/PATCH/DELETE에 쿠키 미전송
+                // 2) OriginCheckFilter → 허용되지 않은 Origin의 상태 변경 요청 거부 (형제 서브도메인 포함)
+                // - 전제: GET 요청은 상태를 변경하지 않음 (Lax는 최상위 GET 이동에 쿠키를 전송)
+                // - 네이티브 앱은 Origin 헤더와 브라우저 쿠키 자동 전송이 없어 CSRF 대상이 아님
+                .addFilterBefore(new OriginCheckFilter(allowedOrigins), CsrfFilter.class)
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable);
 
         return http.build();
     }
+
 }

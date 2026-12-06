@@ -17,3 +17,7 @@ server:
     session:
       cookie:
         secure: true
+
+haruit:
+  security:
+    allowed-origins: ${ALLOWED_ORIGINS}
