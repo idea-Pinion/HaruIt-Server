@@ -65,6 +65,26 @@ class SecurityRulesTest {
                 .andExpect(status().isCreated());
     }
 
+    @Test
+    void 허용되지_않은_Origin의_상태_변경_요청은_403이다() throws Exception {
+        mvc.perform(post("/api/timer/start")
+                        .with(authentication(auth(newUserId())))
+                        .header("Origin", "https://evil.example.com")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"subject\":\"수학\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void 허용된_Origin의_상태_변경_요청은_처리한다() throws Exception {
+        mvc.perform(post("/api/timer/start")
+                        .with(authentication(auth(newUserId())))
+                        .header("Origin", "http://localhost:3000")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"subject\":\"수학\"}"))
+                .andExpect(status().isCreated());
+    }
+
     private static Long newUserId() {
         return ThreadLocalRandom.current().nextLong(1_000_000_000L, Long.MAX_VALUE);
     }
@@ -78,4 +98,5 @@ class SecurityRulesTest {
         String unique = UUID.randomUUID().toString().substring(0, 8);
         return userRepository.save(new User(unique + "@haruit.test", "encoded-password", "유저" + unique));
     }
+
 }
