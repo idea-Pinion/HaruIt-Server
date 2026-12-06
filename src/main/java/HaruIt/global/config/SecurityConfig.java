@@ -40,6 +40,11 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                // CSRF 토큰 대신 세션 쿠키 SameSite=Lax로 방어 (#39)
+                // - 다른 사이트에서 보낸 POST/PATCH/DELETE에는 브라우저가 세션 쿠키를 붙이지 않음
+                // - 네이티브 앱은 브라우저 쿠키 자동 전송이 없어 CSRF 대상이 아님
+                // - 전제: 프론트와 API가 같은 사이트(같은 도메인 + /api 프록시)에서 서비스됨
+                .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable);
 
