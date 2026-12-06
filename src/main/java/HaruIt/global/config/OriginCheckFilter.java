@@ -34,7 +34,10 @@ public class OriginCheckFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String origin = request.getHeader("Origin");
         if (!SAFE_METHODS.contains(request.getMethod()) && origin != null && !allowedOrigins.contains(origin)) {
-            exceptionResolver.resolveException(request, response, null, new CustomException(ErrorCode.FORBIDDEN_ORIGIN));
+            CustomException ex = new CustomException(ErrorCode.FORBIDDEN_ORIGIN);
+            if (exceptionResolver.resolveException(request, response, null, ex) == null) {
+                response.sendError(ErrorCode.FORBIDDEN_ORIGIN.getStatus().value());
+            }
             return;
         }
         chain.doFilter(request, response);

@@ -45,8 +45,12 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint((request, response, e) -> exceptionResolver.resolveException(
-                                request, response, null, new CustomException(ErrorCode.UNAUTHENTICATED))))
+                        .authenticationEntryPoint((request, response, e) -> {
+                            CustomException ex = new CustomException(ErrorCode.UNAUTHENTICATED);
+                            if (exceptionResolver.resolveException(request, response, null, ex) == null) {
+                                response.sendError(ErrorCode.UNAUTHENTICATED.getStatus().value());
+                            }
+                        }))
                 // CSRF 방어 (#39): 토큰 대신 2중 방어
                 // 1) 세션 쿠키 SameSite=Lax → 다른 사이트의 POST/PATCH/DELETE에 쿠키 미전송
                 // 2) OriginCheckFilter → 허용되지 않은 Origin의 상태 변경 요청 거부 (형제 서브도메인 포함)
