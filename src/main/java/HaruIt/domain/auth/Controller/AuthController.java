@@ -8,11 +8,10 @@ import HaruIt.domain.auth.dto.LoginRequestDto;
 import HaruIt.domain.auth.dto.SignupRequestDto;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
+import HaruIt.global.security.SessionTerminator;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.web.authentication.logout.CookieClearingLogoutHandler;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
 import HaruIt.domain.users.entity.User;
@@ -22,7 +21,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 
 import java.util.Map;
 @RestController
@@ -33,6 +31,7 @@ public class AuthController {
     private final SignupService signupService;
     private final LoginService loginService;
     private final SecurityContextRepository securityContextRepository;
+    private final SessionTerminator sessionTerminator;
 
     // 이메일 인증번호 전송
     @PostMapping("/email/send-code")
@@ -132,9 +131,7 @@ public class AuthController {
             HttpServletRequest request,
             HttpServletResponse response) {
 
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        new SecurityContextLogoutHandler().logout(request, response, authentication);
-        new CookieClearingLogoutHandler("JSESSIONID").logout(request, response, authentication);
+        sessionTerminator.logoutCurrent(request, response);
 
         return ResponseEntity.ok("로그아웃되었습니다.");
     }
