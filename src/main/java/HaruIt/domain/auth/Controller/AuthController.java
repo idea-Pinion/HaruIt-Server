@@ -27,7 +27,7 @@ import org.springframework.security.web.authentication.logout.SecurityContextLog
 
 import java.util.Map;
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/auth")
 @RequiredArgsConstructor
 public class AuthController {
 
