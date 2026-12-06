@@ -29,7 +29,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(CustomException.class)
     public ProblemDetail handleCustomException(CustomException e) {
         ErrorCode errorCode = e.getErrorCode();
-        log.warn("[{}] {}", errorCode.getCode(), e.getMessage());
+        if (errorCode == ErrorCode.UNAUTHENTICATED) {
+            log.debug("[{}] {}", errorCode.getCode(), e.getMessage());
+        } else {
+            log.warn("[{}] {}", errorCode.getCode(), e.getMessage());
+        }
         return createProblemDetail(errorCode, e.getMessage());
     }
 
