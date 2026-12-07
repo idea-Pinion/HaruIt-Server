@@ -1,12 +1,17 @@
 package HaruIt.domain.users.controller;
 
 import HaruIt.domain.users.dto.DeviceRegisterRequest;
+import HaruIt.domain.users.dto.DeviceUnregisterRequest;
 import HaruIt.domain.users.dto.NotificationSettingDto;
 import HaruIt.domain.users.dto.PasswordChangeRequest;
 import HaruIt.domain.users.dto.ProfileResponse;
 import HaruIt.domain.users.dto.ProfileUpdateRequest;
 import HaruIt.domain.users.dto.SleepSettingDto;
 import HaruIt.domain.users.service.UserService;
+import HaruIt.global.security.SessionTerminator;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class UserController {
     private final UserService userService;
+    private final SessionTerminator sessionTerminator;
 
     @GetMapping
     public ProfileResponse getProfile(@AuthenticationPrincipal Long userId) {
@@ -40,14 +46,24 @@ public class UserController {
     @PatchMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(@AuthenticationPrincipal Long userId,
-                               @RequestBody @Valid PasswordChangeRequest req) {
+                               @RequestBody @Valid PasswordChangeRequest req,
+                               HttpServletRequest request) {
         userService.changePassword(userId, req);
+        HttpSession current = request.getSession(false);
+        sessionTerminator.terminateAllExcept(userId, current == null ? null : current.getId());
+        if (current != null) request.changeSessionId();
     }
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void withdraw(@AuthenticationPrincipal Long userId) {
+    public void withdraw(@AuthenticationPrincipal Long userId,
+                         HttpServletRequest request,
+                         HttpServletResponse response) {
         userService.withdraw(userId);
+        // 세션이 남아 있으면 같은 쿠키로 기록 API가 계속 동작해 삭제된 userId로 데이터가 다시 생긴다
+        // 탈퇴 트랜잭션이 커밋된 뒤에만 실행된다 (withdraw()에서 예외가 나면 세션은 유지)
+        sessionTerminator.terminateAll(userId);
+        sessionTerminator.logoutCurrent(request, response);
     }
 
     @GetMapping("/settings/sleep")
@@ -75,7 +91,14 @@ public class UserController {
     @PostMapping("/devices")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void registerDevice(@AuthenticationPrincipal Long userId,
-                                         @RequestBody @Valid DeviceRegisterRequest req) {
+                               @RequestBody @Valid DeviceRegisterRequest req) {
         userService.registerDevice(userId, req);
+    }
+
+    @DeleteMapping("/devices")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unregisterDevice(@AuthenticationPrincipal Long userId,
+                                 @RequestBody @Valid DeviceUnregisterRequest req) {
+        userService.unregisterDevice(userId, req.token());
     }
 }

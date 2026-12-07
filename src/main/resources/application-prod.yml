@@ -11,3 +11,13 @@ logging:
   structured:
     format:
       console: ecs
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
+
+haruit:
+  security:
+    allowed-origins: ${ALLOWED_ORIGINS}

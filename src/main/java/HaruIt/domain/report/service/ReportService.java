@@ -5,8 +5,7 @@ import HaruIt.domain.records.service.RecordAggregator;
 import HaruIt.domain.report.dto.Day;
 import HaruIt.domain.report.dto.Summary;
 import HaruIt.domain.report.dto.WeeklyReportResponse;
-import HaruIt.global.exception.CustomException;
-import HaruIt.global.exception.ErrorCode;
+import HaruIt.global.util.WeekStart;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,8 +26,7 @@ public class ReportService {
     public WeeklyReportResponse getWeekly(Long userId, LocalDate weekStart) {
         if (weekStart == null)
             weekStart = LocalDate.now(clock).with(DayOfWeek.MONDAY);
-        if (weekStart.getDayOfWeek() != DayOfWeek.MONDAY)
-            throw new CustomException(ErrorCode.INVALID_INPUT, "weekStart는 월요일이어야 합니다.");
+        WeekStart.requireMonday(weekStart);
         LocalDate weekEnd = weekStart.plusDays(6);
 
         DailyRecords records = recordAggregator.aggregate(userId, weekStart, weekEnd);

@@ -3,6 +3,20 @@ spring:
     name: HaruIt
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:local}
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+  session:
+    jdbc:
+      initialize-schema: never
   jpa:
     open-in-view: false
     properties:
@@ -19,3 +33,9 @@ management:
     health:
       probes:
         enabled: true
+
+# 세션 쿠키 속성(HttpOnly, SameSite=Lax)은 SessionCookieConfiguration에서 코드로 고정
+# CSRF 2차 방어: 상태 변경 요청을 허용할 브라우저 Origin (쉼표 구분)
+haruit:
+  security:
+    allowed-origins: http://localhost:3000,http://localhost:5173

@@ -16,8 +16,19 @@ public enum ErrorCode {
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "C007", "지원하지 않는 HTTP 메서드입니다."),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "C008", "지원하지 않는 Content-Type입니다."),
     DATA_CONFLICT(HttpStatus.CONFLICT, "C009", "이미 처리된 요청이거나 데이터가 충돌했습니다."),
+    FORBIDDEN_ORIGIN(HttpStatus.FORBIDDEN, "C010", "허용되지 않은 출처의 요청입니다."),
+    UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "C011", "로그인이 필요합니다."),
     CLIENT_ERROR(HttpStatus.BAD_REQUEST, "C099", "잘못된 요청입니다."),
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "C999", "서버 내부 오류가 발생했습니다."),
+
+    EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "A001", "이미 가입된 이메일입니다."),
+    AUTH_CODE_INVALID(HttpStatus.BAD_REQUEST, "A002", "인증번호가 올바르지 않거나 만료되었습니다."),
+    AUTH_CODE_ATTEMPTS_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "A003", "인증번호 입력 횟수를 초과했습니다."),
+    AUTH_SEND_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "A004", "인증번호 발송 한도를 초과했습니다."),
+    EMAIL_NOT_VERIFIED(HttpStatus.BAD_REQUEST, "A005", "이메일 인증을 먼저 완료해주세요."),
+    RESET_TOKEN_INVALID(HttpStatus.BAD_REQUEST, "A006", "유효하지 않거나 만료된 재설정 토큰입니다."),
+    PASSWORD_CONFIRM_MISMATCH(HttpStatus.BAD_REQUEST, "A007", "비밀번호가 일치하지 않습니다."),
+    LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "A008", "이메일 또는 비밀번호가 올바르지 않습니다."),
 
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "U001", "사용자를 찾을 수 없습니다."),
     PASSWORD_MISMATCH(HttpStatus.BAD_REQUEST, "U002", "현재 비밀번호가 일치하지 않습니다."),
@@ -32,6 +43,7 @@ public enum ErrorCode {
     CONDITION_ALREADY_EXISTS(HttpStatus.CONFLICT, "R005", "해당 날짜의 컨디션 기록이 이미 있습니다."),
     CAFFEINE_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "R006", "음료를 찾을 수 없습니다."),
     PRESET_ITEM_NOT_DELETABLE(HttpStatus.BAD_REQUEST, "R007", "기본 음료는 삭제할 수 없습니다."),
+    STUDY_DAILY_LIMIT_EXCEEDED(HttpStatus.BAD_REQUEST, "R008", "하루 공부 시간은 24시간을 넘을 수 없습니다."),
 
     TARGET_NOT_FOUND(HttpStatus.NOT_FOUND, "T001", "목표를 찾을 수 없습니다."),
     INVALID_CHECK_DATE(HttpStatus.BAD_REQUEST, "T002", "체크할 수 없는 날짜입니다."),

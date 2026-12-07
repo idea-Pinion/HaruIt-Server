@@ -6,7 +6,6 @@ import HaruIt.domain.users.dto.PasswordChangeRequest;
 import HaruIt.domain.users.dto.ProfileResponse;
 import HaruIt.domain.users.dto.ProfileUpdateRequest;
 import HaruIt.domain.users.dto.SleepSettingDto;
-import HaruIt.domain.users.entity.Device;
 import HaruIt.domain.users.entity.User;
 import HaruIt.domain.users.event.UserWithdrawnEvent;
 import HaruIt.domain.users.repository.DeviceRepository;
@@ -15,13 +14,13 @@ import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Service
 @Transactional
@@ -55,8 +54,8 @@ public class UserService {
 
     public void withdraw(Long userId) {
         User user = getUser(userId);
-        // 동기 리스너 → 같은 트랜잭션에서 records/targets/timer 데이터 삭제 (실패 시 탈퇴 전체 롤백)
-        eventPublisher.publishEvent(new UserWithdrawnEvent(userId));
+        // 동기 리스너 → 같은 트랜잭션에서 records/targets/timer/auth 데이터 삭제 (실패 시 탈퇴 전체 롤백)
+        eventPublisher.publishEvent(new UserWithdrawnEvent(userId, user.getEmail()));
         deviceRepository.deleteAllByUserId(userId);
         userRepository.delete(user);
     }
@@ -84,16 +83,13 @@ public class UserService {
     }
 
     public void registerDevice(Long userId, DeviceRegisterRequest req) {
-        User user = getUser(userId);
-        LocalDateTime now = LocalDateTime.now(clock);
-        deviceRepository.findByToken(req.token())
-                .ifPresentOrElse(
-                        device -> device.reassign(user, req.platform(), now),
-                        () -> deviceRepository.save(new Device(user, req.token(), req.platform(), now))
-                );
+        if (!userRepository.existsById(userId))
+            throw new CustomException(ErrorCode.USER_NOT_FOUND);
+        deviceRepository.upsert(userId, req.token(), req.platform().name(), LocalDateTime.now(clock));
     }
 
     public void unregisterDevice(Long userId, String token) {
+        Objects.requireNonNull(userId, "userId");
         deviceRepository.deleteByTokenAndUserId(token, userId);
     }
 

@@ -1,6 +1,5 @@
 package HaruIt.domain.users.service;
 
-import HaruIt.TestcontainersConfig;
 import HaruIt.domain.records.entity.CaffeineIntake;
 import HaruIt.domain.records.entity.CaffeineItem;
 import HaruIt.domain.records.entity.Condition;
@@ -22,12 +21,10 @@ import HaruIt.domain.users.entity.Platform;
 import HaruIt.domain.users.entity.User;
 import HaruIt.domain.users.repository.DeviceRepository;
 import HaruIt.domain.users.repository.UserRepository;
+import HaruIt.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.ActiveProfiles;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -43,9 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * - 테스트 클래스에 @Transactional을 걸지 않는다: withdraw()가 실제로 커밋된 결과를 검증해야 하기 때문.
  *   대신 매 테스트마다 email/token을 UUID로 만들어 테스트 간 데이터 충돌을 피한다.
  */
-@SpringBootTest
-@ActiveProfiles("test")
-@Import(TestcontainersConfig.class)
+@IntegrationTest
 class UserWithdrawTest {
     private static final LocalDate DATE = LocalDate.of(2026, 11, 10);
 
