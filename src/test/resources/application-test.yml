@@ -13,3 +13,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
+
+haruit:
+  scheduling:
+    enabled: false

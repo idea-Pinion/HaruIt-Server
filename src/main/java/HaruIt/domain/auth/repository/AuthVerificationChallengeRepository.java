@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.util.Optional;
 
 public interface AuthVerificationChallengeRepository
@@ -31,4 +32,12 @@ public interface AuthVerificationChallengeRepository
     @Modifying(flushAutomatically = true)
     @Query("delete from AuthVerificationChallenge c where c.email = :email")
     void deleteAllByEmail(@Param("email") String email);
+
+    @Modifying
+    @Query("""
+            delete from AuthVerificationChallenge c
+            where (c.expiresAt is null or c.expiresAt < :before)
+              and (c.resetTokenExpiresAt is null or c.resetTokenExpiresAt < :before)
+            """)
+    int deleteAllExpiredBefore(@Param("before") Instant before);
 }
