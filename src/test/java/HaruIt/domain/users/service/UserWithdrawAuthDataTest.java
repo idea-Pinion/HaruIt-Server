@@ -15,12 +15,16 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @IntegrationTest
 class UserWithdrawAuthDataTest {
+    /** 탈퇴해도 남기는 테이블: 발송 로그는 발송 제한 유지를 위해 1일 보관 후 정리 작업이 삭제 (#43) */
+    private static final Set<String> RETAINED_TABLES = Set.of("auth_email_send_logs");
+
     @Autowired private UserService userService;
     @Autowired private UserRepository userRepository;
     @Autowired private AuthVerificationChallengeRepository challengeRepository;
@@ -36,7 +40,19 @@ class UserWithdrawAuthDataTest {
 
         userService.withdraw(user.getId());
 
-        emailTables().forEach(table -> assertThat(countByEmail(table, user.getEmail())).as(table).isZero());
+        emailTables().stream()
+                .filter(table -> !RETAINED_TABLES.contains(table))
+                .forEach(table -> assertThat(countByEmail(table, user.getEmail())).as(table).isZero());
+    }
+
+    @Test
+    void 탈퇴해도_발송_로그는_남아_발송_제한이_초기화되지_않는다() {
+        User user = saveUser();
+        saveAuthData(user.getEmail());
+
+        userService.withdraw(user.getId());
+
+        assertThat(countByEmail("auth_email_send_logs", user.getEmail())).isPositive();
     }
 
     @Test

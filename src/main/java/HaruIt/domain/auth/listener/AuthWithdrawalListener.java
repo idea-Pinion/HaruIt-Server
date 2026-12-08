@@ -14,15 +14,13 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AuthWithdrawalListener {
     private final AuthVerificationChallengeRepository challengeRepository;
-    private final AuthEmailSendLogRepository sendLogRepository;
     private final AuthEmailRateLimitRepository rateLimitRepository;
 
     @EventListener
     @Transactional(propagation = Propagation.MANDATORY)
     public void handle(UserWithdrawnEvent event) {
         String email = event.email();
-        challengeRepository.deleteAllByEmail(email);   // 비밀번호 재설정 인증 정보 등
-        sendLogRepository.deleteAllByEmail(email);      // 인증 메일 발송 기록
-        rateLimitRepository.deleteAllByEmail(email);    // 발송 제한 잠금용 행
+        challengeRepository.deleteAllByEmail(email);
+        rateLimitRepository.deleteAllByEmail(email);
     }
 }
