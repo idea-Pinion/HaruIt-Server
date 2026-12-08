@@ -5,6 +5,7 @@ import HaruIt.domain.auth.entity.AuthEmailSendLog;
 import HaruIt.domain.auth.entity.AuthVerificationChallenge;
 import HaruIt.domain.auth.repository.AuthEmailRateLimitRepository;
 import HaruIt.domain.auth.repository.AuthEmailSendLogRepository;
+import HaruIt.domain.auth.repository.AuthLoginAttemptRepository;
 import HaruIt.domain.auth.repository.AuthVerificationChallengeRepository;
 import HaruIt.domain.users.entity.User;
 import HaruIt.domain.users.repository.UserRepository;
@@ -12,6 +13,7 @@ import HaruIt.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.List;
@@ -30,7 +32,9 @@ class UserWithdrawAuthDataTest {
     @Autowired private AuthVerificationChallengeRepository challengeRepository;
     @Autowired private AuthEmailSendLogRepository sendLogRepository;
     @Autowired private AuthEmailRateLimitRepository rateLimitRepository;
+    @Autowired private AuthLoginAttemptRepository loginAttemptRepository;
     @Autowired private JdbcTemplate jdbcTemplate;
+    @Autowired private TransactionTemplate transactionTemplate;
 
     @Test
     void 탈퇴하면_해당_이메일의_인증_데이터가_삭제된다() {
@@ -76,6 +80,9 @@ class UserWithdrawAuthDataTest {
         challengeRepository.save(new AuthVerificationChallenge(email, "PASSWORD_RESET"));
         sendLogRepository.save(new AuthEmailSendLog(email, Instant.now()));
         rateLimitRepository.save(new AuthEmailRateLimit(email));
+        Instant now = Instant.now();
+        transactionTemplate.executeWithoutResult(tx ->
+                loginAttemptRepository.recordFailure(email, now, now.minusSeconds(900), 5, now.plusSeconds(900)));
     }
 
     private long countByEmail(String table, String email) {
