@@ -24,4 +24,11 @@ public interface AuthEmailRateLimitRepository extends JpaRepository<AuthEmailRat
     @Modifying(flushAutomatically = true)
     @Query("delete from AuthEmailRateLimit r where r.email = :email")
     void deleteAllByEmail(@Param("email") String email);
+
+    @Modifying
+    @Query("""
+            delete from AuthEmailRateLimit r
+            where not exists (select 1 from AuthEmailSendLog l where l.email = r.email)
+            """)
+    int deleteAllWithoutSendLogs();
 }
