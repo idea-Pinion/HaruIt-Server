@@ -23,6 +23,7 @@ public class StudyService {
     private final Clock clock;
 
     public StudyResponse create(Long userId, StudyRequest req) {
+        repository.lockUserForDailyLimit(userId);
         checkNotFuture(req.studyDate());
         checkDailyLimit(userId, req.studyDate(), req.minutes(), null);
         Study record = new Study(userId, req.studyDate(), req.subject(), req.minutes());
@@ -37,6 +38,7 @@ public class StudyService {
     }
 
     public StudyResponse update(Long userId, Long recordId, StudyRequest req) {
+        repository.lockUserForDailyLimit(userId);
         Study record = get(userId, recordId);
         checkNotFuture(req.studyDate());
         checkDailyLimit(userId, req.studyDate(), req.minutes(), recordId);
