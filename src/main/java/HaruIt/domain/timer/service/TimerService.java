@@ -7,6 +7,7 @@ import HaruIt.domain.timer.dto.TimerResponse;
 import HaruIt.domain.timer.dto.TimerStartRequest;
 import HaruIt.domain.timer.entity.Timer;
 import HaruIt.domain.timer.repository.TimerRepository;
+import HaruIt.domain.users.service.UserLock;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.DbErrors;
 import HaruIt.global.exception.ErrorCode;
@@ -30,6 +31,7 @@ public class TimerService {
 
     private final TimerRepository timerRepository;
     private final StudyRepository studyRepository;
+    private final UserLock userLock;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -52,8 +54,7 @@ public class TimerService {
     }
 
     public Optional<StudyResponse> stop(Long userId) {
-        studyRepository.lockUserForDailyLimit(userId)
-                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+        userLock.acquire(userId);
         Timer timer = timerRepository.findWithLockByUserId(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.TIMER_NOT_RUNNING));
         timerRepository.delete(timer);
