@@ -4,11 +4,11 @@ import HaruIt.domain.records.dto.request.SleepRequest;
 import HaruIt.domain.records.dto.response.SleepResponse;
 import HaruIt.domain.records.entity.Sleep;
 import HaruIt.domain.records.repository.SleepRepository;
+import HaruIt.domain.users.service.UserLock;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
 import HaruIt.global.util.WeekStart;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,9 +22,11 @@ import java.util.List;
 @Transactional
 public class SleepService {
     private final SleepRepository repository;
+    private final UserLock userLock;
     private final Clock clock;
 
     public SleepResponse create(Long userId, SleepRequest req) {
+        userLock.acquire(userId);
         validate(userId, req, null);
         return SleepResponse.from(repository.save(new Sleep(userId, req.bedTime(), req.wakeTime())));
     }
@@ -37,6 +39,7 @@ public class SleepService {
     }
 
     public SleepResponse update(Long userId, Long recordId, SleepRequest req) {
+        userLock.acquire(userId);
         Sleep record = get(userId, recordId);
         validate(userId, req, recordId);
         record.update(req.bedTime(), req.wakeTime());
