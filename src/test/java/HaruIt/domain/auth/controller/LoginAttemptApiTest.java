@@ -84,6 +84,12 @@ class LoginAttemptApiTest {
         login(user.getEmail(), PASSWORD).andExpect(status().isOk());
     }
 
+    @Test
+    void 너무_긴_이메일은_400이다() throws Exception {
+        String longEmail = "a".repeat(60) + "@" + "b".repeat(200) + ".com";
+        login(longEmail, WRONG).andExpect(status().isBadRequest());
+    }
+
     private ResultActions login(String email, String password) throws Exception {
         return mvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
