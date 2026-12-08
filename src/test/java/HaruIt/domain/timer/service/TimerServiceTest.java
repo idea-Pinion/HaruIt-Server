@@ -36,6 +36,7 @@ class TimerServiceTest {
         studyRepository = mock(StudyRepository.class);
         service = new TimerService(timerRepository, studyRepository, Clock.fixed(NOW, ZONE));
         when(studyRepository.save(any(Study.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(studyRepository.lockUserForDailyLimit(any())).thenReturn(Optional.of(1L));
     }
 
     @Test

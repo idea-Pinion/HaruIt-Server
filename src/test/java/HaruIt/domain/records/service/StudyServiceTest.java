@@ -37,6 +37,7 @@ class StudyServiceTest {
         repository = mock(StudyRepository.class);
         service = new StudyService(repository, Clock.fixed(TODAY.atStartOfDay(ZONE).toInstant(), ZONE));
         when(repository.save(any(Study.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(repository.lockUserForDailyLimit(any())).thenReturn(Optional.of(1L));
     }
 
     @Test

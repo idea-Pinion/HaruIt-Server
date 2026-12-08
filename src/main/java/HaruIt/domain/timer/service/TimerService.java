@@ -52,6 +52,8 @@ public class TimerService {
     }
 
     public Optional<StudyResponse> stop(Long userId) {
+        studyRepository.lockUserForDailyLimit(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
         Timer timer = timerRepository.findWithLockByUserId(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.TIMER_NOT_RUNNING));
         timerRepository.delete(timer);

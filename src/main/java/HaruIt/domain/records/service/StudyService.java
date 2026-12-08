@@ -23,6 +23,7 @@ public class StudyService {
     private final Clock clock;
 
     public StudyResponse create(Long userId, StudyRequest req) {
+        repository.lockUserForDailyLimit(userId);
         checkNotFuture(req.studyDate());
         checkDailyLimit(userId, req.studyDate(), req.minutes(), null);
         Study record = new Study(userId, req.studyDate(), req.subject(), req.minutes());
@@ -37,6 +38,7 @@ public class StudyService {
     }
 
     public StudyResponse update(Long userId, Long recordId, StudyRequest req) {
+        lockUser(userId);
         Study record = get(userId, recordId);
         checkNotFuture(req.studyDate());
         checkDailyLimit(userId, req.studyDate(), req.minutes(), recordId);
@@ -62,5 +64,10 @@ public class StudyService {
     private Study get(Long userId, Long recordId) {
         return repository.findByIdAndUserId(recordId, userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.RECORD_NOT_FOUND));
+    }
+
+    private void lockUser(Long userId) {
+        repository.lockUserForDailyLimit(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
     }
 }
