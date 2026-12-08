@@ -33,9 +33,9 @@ public class LoginAttemptService {
     }
 
     @Transactional
-    public void recordFailure(String email) {
+    public void recordAttempt(String email) {
         Instant now = clock.instant();
-        repository.recordFailure(key(email), now, now.minus(WINDOW), MAX_FAILURES, now.plus(LOCK_DURATION));
+        repository.recordFailure(key(email), now, now.minus(WINDOW), MAX_FAILURES + 1, now.plus(LOCK_DURATION));
     }
 
     @Transactional

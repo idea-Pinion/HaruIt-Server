@@ -76,6 +76,8 @@ class LoginAttemptApiTest {
         User user = saveUser();
         for (int i = 0; i < 5; i++)
             login(user.getEmail(), WRONG).andExpect(status().isUnauthorized());
+        login(user.getEmail(), PASSWORD).andExpect(status().isTooManyRequests()); // 실제로 잠겼는지 먼저 확인
+
         jdbcTemplate.update("update auth_login_attempts set locked_until = '2000-01-01 00:00:00' where email = ?",
                 user.getEmail());
 

@@ -45,7 +45,7 @@ class LoginServiceTest {
                 .isInstanceOfSatisfying(CustomException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.LOGIN_FAILED));
         verify(passwordEncoder).matches("password1234", DUMMY_HASH);
-        verify(attemptService).recordFailure("none@haruit.test");
+        verify(attemptService).recordAttempt("none@haruit.test");
     }
 
     @Test
@@ -67,7 +67,7 @@ class LoginServiceTest {
         when(passwordEncoder.matches("password1234", "real-hash")).thenReturn(true);
 
         assertThat(loginService.login("me@haruit.test", "password1234")).isSameAs(user);
+        verify(attemptService).recordAttempt("me@haruit.test");  // 추가 권장: 성공해도 먼저 집계됨
         verify(attemptService).reset("me@haruit.test");
-        verify(attemptService, never()).recordFailure(anyString());
     }
 }

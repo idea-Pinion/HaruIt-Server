@@ -31,13 +31,14 @@ public class LoginService {
 
     public User login(String email, String password) {
         loginAttemptService.checkNotLocked(email);
+        loginAttemptService.recordAttempt(email);
+        loginAttemptService.checkNotLocked(email);
 
         User user = userRepository.findByEmail(email).orElse(null);
         String passwordHash = (user != null) ? user.getPassword() : dummyPasswordHash;
         boolean matches = passwordEncoder.matches(password, passwordHash);
 
         if (user == null || !matches) {
-            loginAttemptService.recordFailure(email);
             throw new CustomException(ErrorCode.LOGIN_FAILED);
         }
 
