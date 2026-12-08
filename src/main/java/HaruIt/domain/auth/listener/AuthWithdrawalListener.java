@@ -1,7 +1,6 @@
 package HaruIt.domain.auth.listener;
 
 import HaruIt.domain.auth.repository.AuthEmailRateLimitRepository;
-import HaruIt.domain.auth.repository.AuthEmailSendLogRepository;
 import HaruIt.domain.auth.repository.AuthVerificationChallengeRepository;
 import HaruIt.domain.users.event.UserWithdrawnEvent;
 import lombok.RequiredArgsConstructor;
