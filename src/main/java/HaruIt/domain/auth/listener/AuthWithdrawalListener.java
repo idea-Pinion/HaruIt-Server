@@ -21,6 +21,8 @@ public class AuthWithdrawalListener {
     public void handle(UserWithdrawnEvent event) {
         String email = event.email();
         challengeRepository.deleteAllByEmail(email);
+        // 발송 로그는 삭제하지 않음: 탈퇴·재가입으로 하루 발송 제한이 초기화되는 것을 막고
+        // AuthDataCleanupJob이 1일 후 정리
         rateLimitRepository.deleteAllByEmail(email);
     }
 }
