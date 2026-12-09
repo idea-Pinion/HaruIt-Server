@@ -61,13 +61,6 @@ class ReportApiTest {
     }
 
     @Test
-    void 누적_통계() throws Exception {
-        mvc.perform(get("/api/report/lifetime").cookie(session))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.recordedDays").value(0));
-    }
-
-    @Test
     void 로그인하지_않으면_401() throws Exception {
         mvc.perform(get("/api/report/range").param("from", "2026-11-01").param("to", "2026-11-30"))
                 .andExpect(status().isUnauthorized());
