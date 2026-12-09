@@ -41,6 +41,7 @@ public class UserService {
     public ProfileResponse updateProfile(Long userId, ProfileUpdateRequest req) {
         User user = getUser(userId);
         user.updateNickname(req.nickname());
+        user.updateWeight(req.weightKg());
         return ProfileResponse.from(user);
     }
 

@@ -30,6 +30,10 @@ public class User {
     @Column(nullable = false, length = 20)
     private String nickname;
 
+    // 선택 입력. 청소년 하루 카페인 권고량 계산에만 사용
+    @Column(name = "weight_kg")
+    private Integer weightKg;
+
     @Embedded
     private SleepSetting sleepSetting = new SleepSetting();
 
@@ -44,6 +48,10 @@ public class User {
 
     public void updateNickname(String nickname) {
         if (nickname != null) this.nickname = nickname;
+    }
+
+    public void updateWeight(Integer weightKg) {
+        if (weightKg != null) this.weightKg = weightKg;
     }
 
     public void changePassword(String encodedPassword) {
