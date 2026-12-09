@@ -1,6 +1,6 @@
 package HaruIt.domain.auth.service;
 
-import HaruIt.domain.auth.Service.MailService;
+import HaruIt.domain.auth.service.MailService;
 import HaruIt.domain.auth.event.AuthEmailRequested;
 import HaruIt.global.config.AsyncConfig;
 import org.junit.jupiter.api.BeforeEach;

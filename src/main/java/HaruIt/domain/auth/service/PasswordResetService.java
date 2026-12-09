@@ -1,4 +1,4 @@
-package HaruIt.domain.auth.Service;
+package HaruIt.domain.auth.service;
 
 import HaruIt.domain.auth.dto.PasswordResetRequestDto;
 import HaruIt.domain.users.entity.User;
