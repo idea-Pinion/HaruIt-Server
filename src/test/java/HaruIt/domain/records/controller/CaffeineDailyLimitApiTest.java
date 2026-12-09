@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -105,6 +106,24 @@ class CaffeineDailyLimitApiTest {
                         .content("{\"nickname\":\"새닉네임\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.weightKg").value(55));
+    }
+
+    @Test
+    void 체중을_지우면_권고량_계산이_중단된다() throws Exception {
+        User user = saveUser();
+        Cookie session = LoginSessions.login(mvc, user.getEmail(), PASSWORD);
+        setWeight(session, 40);
+
+        mvc.perform(delete("/api/users/me/weight").cookie(session))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/users/me").cookie(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weightKg").value(nullValue()));
+        mvc.perform(get("/api/daily/{date}", DAY).cookie(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary.caffeineLimitMg").value(nullValue()))
+                .andExpect(jsonPath("$.summary.caffeineOverLimit").value(nullValue()));
     }
 
     private void setWeight(Cookie session, int weightKg) throws Exception {
