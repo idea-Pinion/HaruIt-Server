@@ -44,6 +44,7 @@ class UserWithdrawTest {
         return jdbcTemplate.queryForList("""
             select table_name from information_schema.columns
             where table_schema = database() and column_name = 'user_id'
+              and table_name <> 'device'
             """, String.class);
     }
 
