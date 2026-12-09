@@ -2,7 +2,6 @@ package HaruIt.domain.plan.service;
 
 import HaruIt.domain.plan.dto.SleepPlanResponse;
 import HaruIt.domain.records.service.CaffeineForecastService;
-import HaruIt.domain.users.entity.NotificationSetting;
 import HaruIt.domain.users.entity.SleepSetting;
 import HaruIt.domain.users.entity.User;
 import HaruIt.domain.users.repository.UserRepository;
@@ -21,6 +20,8 @@ import java.time.LocalDateTime;
 @Transactional(readOnly = true)
 public class PlanService {
     private static final int CAFFEINE_CUTOFF_HOURS = 6;
+    // 취침 준비 시작 시각 (취침 30분 전)
+    private static final int WIND_DOWN_MINUTES = 30;
 
     private final UserRepository userRepository;
     private final CaffeineForecastService caffeineForecastService;
@@ -30,7 +31,6 @@ public class PlanService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
         SleepSetting sleep = user.getSleepSetting();
-        NotificationSetting noti = user.getNotificationSetting();
 
         if (date == null) {
             LocalDateTime now = LocalDateTime.now(clock);
@@ -50,7 +50,7 @@ public class PlanService {
                 bedTime,
                 bedTime.plus(sleep.targetSleepDuration()),
                 sleep.targetSleepDuration().toMinutes(),
-                noti.isBedtimeAlarm() ? bedTime.minusMinutes(noti.getBedtimeAlarmMinutesBefore()) : null,
+                bedTime.minusMinutes(WIND_DOWN_MINUTES),
                 bedTime.minusHours(CAFFEINE_CUTOFF_HOURS),
                 (int) Math.round(caffeine),
                 CaffeineForecastService.isSleepSafe(caffeine)
