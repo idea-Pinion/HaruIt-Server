@@ -1,7 +1,7 @@
 package HaruIt.domain.auth.controller;
 
-import HaruIt.domain.auth.Controller.PasswordResetController;
-import HaruIt.domain.auth.Service.PasswordResetService;
+import HaruIt.domain.auth.controller.PasswordResetController;
+import HaruIt.domain.auth.service.PasswordResetService;
 import HaruIt.domain.auth.dto.PasswordResetRequestDto;
 import HaruIt.global.security.SessionTerminator;
 import org.junit.jupiter.api.Test;

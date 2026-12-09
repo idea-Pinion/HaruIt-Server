@@ -1,6 +1,6 @@
-package HaruIt.domain.auth.Controller;
+package HaruIt.domain.auth.controller;
 
-import HaruIt.domain.auth.Service.PasswordResetService;
+import HaruIt.domain.auth.service.PasswordResetService;
 import HaruIt.domain.auth.dto.PasswordResetRequestDto;
 import HaruIt.global.security.SessionTerminator;
 import jakarta.validation.Valid;

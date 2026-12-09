@@ -1,6 +1,6 @@
 package HaruIt.domain.auth.scheduler;
 
-import HaruIt.domain.auth.Service.LoginAttemptService;
+import HaruIt.domain.auth.service.LoginAttemptService;
 import HaruIt.domain.auth.repository.AuthEmailRateLimitRepository;
 import HaruIt.domain.auth.repository.AuthEmailSendLogRepository;
 import HaruIt.domain.auth.repository.AuthLoginAttemptRepository;

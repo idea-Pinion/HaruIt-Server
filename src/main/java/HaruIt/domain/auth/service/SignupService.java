@@ -1,4 +1,4 @@
-package HaruIt.domain.auth.Service;
+package HaruIt.domain.auth.service;
 
 import HaruIt.domain.auth.dto.SignupRequestDto;
 import HaruIt.domain.auth.event.AuthEmailRequested;

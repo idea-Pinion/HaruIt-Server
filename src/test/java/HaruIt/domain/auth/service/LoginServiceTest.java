@@ -1,7 +1,7 @@
 package HaruIt.domain.auth.service;
 
-import HaruIt.domain.auth.Service.LoginAttemptService;
-import HaruIt.domain.auth.Service.LoginService;
+import HaruIt.domain.auth.service.LoginAttemptService;
+import HaruIt.domain.auth.service.LoginService;
 import HaruIt.domain.users.entity.User;
 import HaruIt.domain.users.repository.UserRepository;
 import HaruIt.global.exception.CustomException;

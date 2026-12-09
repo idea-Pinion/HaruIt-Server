@@ -1,7 +1,7 @@
-package HaruIt.domain.auth.Controller;
+package HaruIt.domain.auth.controller;
 
-import HaruIt.domain.auth.Service.LoginService;
-import HaruIt.domain.auth.Service.SignupService;
+import HaruIt.domain.auth.service.LoginService;
+import HaruIt.domain.auth.service.SignupService;
 import HaruIt.domain.auth.dto.EmailDto;
 import HaruIt.domain.auth.dto.LoginResponseDto;
 import HaruIt.domain.auth.dto.LoginRequestDto;
