@@ -1,5 +1,6 @@
 package HaruIt.domain.report.controller;
 
+import HaruIt.domain.report.dto.LifetimeSummaryResponse;
 import HaruIt.domain.report.dto.RangeReportResponse;
 import HaruIt.domain.report.dto.WeeklyReportResponse;
 import HaruIt.domain.report.service.ReportService;
@@ -27,12 +28,8 @@ public class ReportController {
         return reportService.getWeekly(userId, weekStart);
     }
 
-    @GetMapping("/range")
-    public RangeReportResponse getRange(@AuthenticationPrincipal Long userId,
-                                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-                                        LocalDate from,
-                                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-                                        LocalDate to) {
-        return reportService.getRange(userId, from, to);
+    @GetMapping("/lifetime")
+    public LifetimeSummaryResponse getLifetime(@AuthenticationPrincipal Long userId) {
+        return reportService.getLifetime(userId);
     }
 }
