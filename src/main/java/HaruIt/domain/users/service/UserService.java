@@ -45,6 +45,10 @@ public class UserService {
         return ProfileResponse.from(user);
     }
 
+    public void clearWeight(Long userId) {
+        getUser(userId).clearWeight();
+    }
+
     public void changePassword(Long userId, PasswordChangeRequest req) {
         User user = getUser(userId);
         if (!passwordEncoder.matches(req.currentPassword(), user.getPassword()))

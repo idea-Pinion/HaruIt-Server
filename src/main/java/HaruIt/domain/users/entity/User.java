@@ -54,6 +54,10 @@ public class User {
         if (weightKg != null) this.weightKg = weightKg;
     }
 
+    public void clearWeight() {
+        this.weightKg = null;
+    }
+
     public void changePassword(String encodedPassword) {
         this.password = encodedPassword;
     }
