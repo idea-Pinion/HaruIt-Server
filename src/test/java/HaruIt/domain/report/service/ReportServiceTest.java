@@ -1,9 +1,6 @@
 package HaruIt.domain.report.service;
 
-import HaruIt.domain.records.entity.CaffeineIntake;
-import HaruIt.domain.records.entity.CaffeineItem;
 import HaruIt.domain.records.entity.Condition;
-import HaruIt.domain.records.entity.Sleep;
 import HaruIt.domain.records.entity.Study;
 import HaruIt.domain.records.repository.CaffeineIntakeRepository;
 import HaruIt.domain.records.repository.ConditionRepository;
@@ -11,8 +8,8 @@ import HaruIt.domain.records.repository.SleepRepository;
 import HaruIt.domain.records.repository.StudyRepository;
 import HaruIt.domain.records.service.RecordAggregator;
 import HaruIt.domain.report.dto.Day;
+import HaruIt.domain.report.dto.RangeReportResponse;
 import HaruIt.domain.report.dto.Summary;
-import HaruIt.domain.report.dto.WeeklyReportResponse;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,15 +22,15 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-class ReportServiceTest {
+class ReportRangeTest {
     private static final ZoneId ZONE = ZoneId.of("Asia/Seoul");
-    private static final LocalDate TODAY = LocalDate.of(2026, 12, 2);   // 수요일
-    private static final LocalDate MONDAY = LocalDate.of(2026, 11, 30); // 이번 주 월요일
+    private static final LocalDate FROM = LocalDate.of(2026, 11, 3);
+    private static final LocalDate TO = LocalDate.of(2026, 11, 12);
 
     private SleepRepository sleepRepository;
     private StudyRepository studyRepository;
@@ -47,92 +44,63 @@ class ReportServiceTest {
         studyRepository = mock(StudyRepository.class);
         conditionRepository = mock(ConditionRepository.class);
         caffeineIntakeRepository = mock(CaffeineIntakeRepository.class);
-        Clock clock = Clock.fixed(TODAY.atStartOfDay(ZONE).toInstant(), ZONE);
-        RecordAggregator recordAggregator = new RecordAggregator(sleepRepository, studyRepository,
-                conditionRepository, caffeineIntakeRepository);
-        service = new ReportService(clock, recordAggregator);
+        Clock clock = Clock.fixed(LocalDate.of(2026, 12, 2).atStartOfDay(ZONE).toInstant(), ZONE);
+        service = new ReportService(clock, new RecordAggregator(sleepRepository, studyRepository,
+                conditionRepository, caffeineIntakeRepository));
     }
 
     @Test
-    void weekStart가_없으면_이번_주_월요일부터_7일을_반환한다() {
-        WeeklyReportResponse res = service.getWeekly(1L, null);
+    void 시작일과_종료일을_포함한_모든_날짜를_반환한다() {
+        RangeReportResponse res = service.getRange(1L, FROM, TO);
 
-        assertThat(res.weekStart()).isEqualTo(MONDAY);
-        assertThat(res.weekEnd()).isEqualTo(MONDAY.plusDays(6));
-        assertThat(res.days()).hasSize(7);
-        assertThat(res.days().getFirst().date()).isEqualTo(MONDAY);
+        assertThat(res.from()).isEqualTo(FROM);
+        assertThat(res.to()).isEqualTo(TO);
+        assertThat(res.days()).hasSize(10);
+        assertThat(res.days().getFirst().date()).isEqualTo(FROM);
+        assertThat(res.days().getLast().date()).isEqualTo(TO);
     }
 
     @Test
-    void weekStart가_월요일이_아니면_예외가_발생한다() {
-        assertThatThrownBy(() -> service.getWeekly(1L, MONDAY.plusDays(1)))
+    void 하루만_조회할_수_있다() {
+        assertThat(service.getRange(1L, FROM, FROM).days()).hasSize(1);
+    }
+
+    @Test
+    void 기간_안의_기록을_날짜별로_집계하고_요약한다() {
+        when(studyRepository.findAllByUserIdAndStudyDateBetweenOrderByStudyDateAscIdAsc(eq(1L), eq(FROM), eq(TO)))
+                .thenReturn(List.of(new Study(1L, FROM, "수학", 40), new Study(1L, TO, "영어", 20)));
+        when(conditionRepository.findAllByUserIdAndRecordDateBetweenOrderByRecordDateAsc(eq(1L), eq(FROM), eq(TO)))
+                .thenReturn(List.of(new Condition(1L, FROM, 5, null), new Condition(1L, TO, 2, null)));
+
+        RangeReportResponse res = service.getRange(1L, FROM, TO);
+
+        assertThat(res.days().getFirst()).isEqualTo(new Day(FROM, null, 40, 5, 0));
+        assertThat(res.days().getLast()).isEqualTo(new Day(TO, null, 20, 2, 0));
+        assertThat(res.summary()).isEqualTo(new Summary(null, 60, 3.5, 0));
+    }
+
+    @Test
+    void 최대_366일까지_조회할_수_있다() {
+        LocalDate from = LocalDate.of(2025, 1, 1);
+
+        assertThat(service.getRange(1L, from, from.plusDays(ReportService.MAX_RANGE_DAYS - 1)).days())
+                .hasSize(ReportService.MAX_RANGE_DAYS);
+    }
+
+    @Test
+    void 기간이_366일을_넘으면_INVALID_INPUT이고_DB를_조회하지_않는다() {
+        LocalDate from = LocalDate.of(2025, 1, 1);
+
+        assertThatThrownBy(() -> service.getRange(1L, from, from.plusDays(ReportService.MAX_RANGE_DAYS)))
                 .isInstanceOfSatisfying(CustomException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT));
+        verifyNoInteractions(sleepRepository, studyRepository, conditionRepository, caffeineIntakeRepository);
     }
 
     @Test
-    void 날짜별_기록과_주간_요약을_집계한다() {
-        LocalDate mon = MONDAY;
-        LocalDate tue = MONDAY.plusDays(1);
-        CaffeineItem americano = CaffeineItem.preset("아메리카노", 150);
-        when(sleepRepository.findAllByUserIdAndSleepDateBetweenOrderByBedTimeAsc(eq(1L), any(), any()))
-                .thenReturn(List.of(
-                        new Sleep(1L, mon.minusDays(1).atTime(23, 0), mon.atTime(7, 0)),    // 480분
-                        new Sleep(1L, tue.minusDays(1).atTime(23, 0), tue.atTime(5, 0))));  // 360분
-        when(studyRepository.findAllByUserIdAndStudyDateBetweenOrderByStudyDateAscIdAsc(eq(1L), any(), any()))
-                .thenReturn(List.of(
-                        new Study(1L, mon, "수학", 30),
-                        new Study(1L, mon, "영어", 20),
-                        new Study(1L, tue, "국어", 60)));
-        when(conditionRepository.findAllByUserIdAndRecordDateBetweenOrderByRecordDateAsc(eq(1L), any(), any()))
-                .thenReturn(List.of(new Condition(1L, mon, 4, null), new Condition(1L, tue, 3, null)));
-        when(caffeineIntakeRepository.findAllByUserIdAndIntakeAtGreaterThanEqualAndIntakeAtLessThanOrderByIntakeAtAsc(eq(1L), any(), any()))
-                .thenReturn(List.of(
-                        new CaffeineIntake(1L, americano, mon.atTime(9, 0)),
-                        new CaffeineIntake(1L, americano, mon.atTime(23, 59))));
-
-        WeeklyReportResponse res = service.getWeekly(1L, MONDAY);
-
-        assertThat(res.days().get(0)).isEqualTo(new Day(mon, 480, 50, 4, 300));
-        assertThat(res.days().get(1)).isEqualTo(new Day(tue, 360, 60, 3, 0));
-        assertThat(res.summary()).isEqualTo(new Summary(420.0, 110, 3.5, 300));
-    }
-
-    @Test
-    void 기록이_없는_날은_수면_컨디션은_null_학습_카페인은_0이다() {
-        WeeklyReportResponse res = service.getWeekly(1L, MONDAY);
-
-        assertThat(res.days()).allSatisfy(d -> {
-            assertThat(d.sleepMinutes()).isNull();
-            assertThat(d.condition()).isNull();
-            assertThat(d.studyMinutes()).isZero();
-            assertThat(d.caffeineMg()).isZero();
-        });
-        assertThat(res.summary()).isEqualTo(new Summary(null, 0, null, 0));
-    }
-
-    @Test
-    void 평균은_소수점_첫째_자리까지_반올림한다() {
-        when(conditionRepository.findAllByUserIdAndRecordDateBetweenOrderByRecordDateAsc(eq(1L), any(), any()))
-                .thenReturn(List.of(
-                        new Condition(1L, MONDAY, 4, null),
-                        new Condition(1L, MONDAY.plusDays(1), 4, null),
-                        new Condition(1L, MONDAY.plusDays(2), 5, null)));   // 13 / 3 = 4.333...
-
-        Summary summary = service.getWeekly(1L, MONDAY).summary();
-
-        assertThat(summary.avgCondition()).isEqualTo(4.3);
-    }
-
-    @Test
-    void 평균의_소수_둘째_자리가_5면_올림한다() {
-        when(conditionRepository.findAllByUserIdAndRecordDateBetweenOrderByRecordDateAsc(eq(1L), any(), any()))
-                .thenReturn(List.of(
-                        new Condition(1L, MONDAY, 4, null),
-                        new Condition(1L, MONDAY.plusDays(1), 4, null),
-                        new Condition(1L, MONDAY.plusDays(2), 4, null),
-                        new Condition(1L, MONDAY.plusDays(3), 5, null)));   // 17 / 4 = 4.25
-
-        assertThat(service.getWeekly(1L, MONDAY).summary().avgCondition()).isEqualTo(4.3);
+    void 시작일이_종료일보다_늦으면_INVALID_INPUT() {
+        assertThatThrownBy(() -> service.getRange(1L, TO, FROM))
+                .isInstanceOfSatisfying(CustomException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT));
     }
 }
