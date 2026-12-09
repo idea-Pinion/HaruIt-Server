@@ -6,6 +6,7 @@ import HaruIt.domain.records.repository.StudyRepository;
 import HaruIt.domain.timer.dto.TimerStartRequest;
 import HaruIt.domain.timer.entity.Timer;
 import HaruIt.domain.timer.repository.TimerRepository;
+import HaruIt.domain.users.service.UserLock;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,9 +35,8 @@ class TimerServiceTest {
     void setUp() {
         timerRepository = mock(TimerRepository.class);
         studyRepository = mock(StudyRepository.class);
-        service = new TimerService(timerRepository, studyRepository, Clock.fixed(NOW, ZONE));
+        service = new TimerService(timerRepository, studyRepository, mock(UserLock.class), Clock.fixed(NOW, ZONE));
         when(studyRepository.save(any(Study.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(studyRepository.lockUserForDailyLimit(any())).thenReturn(Optional.of(1L));
     }
 
     @Test
