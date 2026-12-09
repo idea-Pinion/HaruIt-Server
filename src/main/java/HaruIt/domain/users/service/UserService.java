@@ -31,6 +31,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
+    private final UserLock userLock;
 
     @Transactional(readOnly = true)
     public ProfileResponse getProfile(Long userId) {
@@ -53,6 +54,8 @@ public class UserService {
     }
 
     public void withdraw(Long userId) {
+        // 기록 작성과 같은 순서(users 행 → 기록 테이블)로 잠가 교착 상태와 고아 데이터를 막는다
+        userLock.acquire(userId);
         User user = getUser(userId);
         // 동기 리스너 → 같은 트랜잭션에서 records/targets/timer/auth 데이터 삭제 (실패 시 탈퇴 전체 롤백)
         eventPublisher.publishEvent(new UserWithdrawnEvent(userId, user.getEmail()));
