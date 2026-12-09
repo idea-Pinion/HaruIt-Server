@@ -1,5 +1,6 @@
 package HaruIt.domain.report.controller;
 
+import HaruIt.domain.report.dto.RangeReportResponse;
 import HaruIt.domain.report.dto.WeeklyReportResponse;
 import HaruIt.domain.report.service.ReportService;
 import lombok.RequiredArgsConstructor;
@@ -24,5 +25,14 @@ public class ReportController {
                                           @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                                           LocalDate weekStart) {
         return reportService.getWeekly(userId, weekStart);
+    }
+
+    @GetMapping("/range")
+    public RangeReportResponse getRange(@AuthenticationPrincipal Long userId,
+                                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                                        LocalDate from,
+                                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                                        LocalDate to) {
+        return reportService.getRange(userId, from, to);
     }
 }
