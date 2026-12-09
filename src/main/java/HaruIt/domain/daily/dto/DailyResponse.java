@@ -4,6 +4,7 @@ import HaruIt.domain.records.entity.CaffeineIntake;
 import HaruIt.domain.records.entity.Condition;
 import HaruIt.domain.records.entity.Sleep;
 import HaruIt.domain.records.entity.Study;
+import HaruIt.domain.records.service.CaffeineLimit;
 import HaruIt.domain.targets.entity.Target;
 
 import java.time.LocalDate;
@@ -24,6 +25,8 @@ public record DailyResponse(
             long sleepMinutes,
             int studyMinutes,
             int caffeineMg,
+            Integer caffeineLimitMg,
+            Boolean caffeineOverLimit,
             int checkedTargets,
             int totalTargets
     ) {}
@@ -62,15 +65,19 @@ public record DailyResponse(
     ) {}
 
     public static DailyResponse of(LocalDate date, List<Sleep> sleeps, List<Study> studies, Condition condition,
-                                   List<CaffeineIntake> caffeines, List<Target> targets, Set<Long> checkedIds) {
+                                   List<CaffeineIntake> caffeines, List<Target> targets, Set<Long> checkedIds,
+                                   Integer caffeineLimitMg) {
         List<TargetItem> targetItems = targets.stream()
                 .map(t -> new TargetItem(t.getId(), t.getTitle(), checkedIds.contains(t.getId())))
                 .toList();
 
+        int caffeineMg = caffeines.stream().mapToInt(CaffeineIntake::getCaffeineMg).sum();
         Summary summary = new Summary(
                 sleeps.stream().mapToLong(Sleep::getSleepMinutes).sum(),
                 studies.stream().mapToInt(Study::getMinutes).sum(),
-                caffeines.stream().mapToInt(CaffeineIntake::getCaffeineMg).sum(),
+                caffeineMg,
+                caffeineLimitMg,
+                CaffeineLimit.isOver(caffeineLimitMg, caffeineMg),
                 checkedIds.size(),
                 targets.size()
         );

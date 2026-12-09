@@ -5,6 +5,7 @@ import HaruIt.domain.records.entity.CaffeineIntake;
 import HaruIt.domain.records.entity.CaffeineItem;
 import HaruIt.domain.records.repository.CaffeineIntakeRepository;
 import HaruIt.domain.users.entity.SleepSetting;
+import HaruIt.domain.users.entity.User;
 import HaruIt.domain.users.repository.UserRepository;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
@@ -33,15 +35,21 @@ public class CaffeineForecastService {
     public CaffeineForecastResponse forecast(Long userId, Long itemId, LocalDateTime at) {
         LocalDateTime base = at != null ? at : LocalDateTime.now(clock);
         CaffeineItem item = caffeineService.getItem(userId, itemId);
-        LocalDateTime bedtime = nextBedTime(userId, base);
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+        LocalDateTime bedtime = nextBedTime(user.getSleepSetting(), base);
 
         double current = residualAt(userId, bedtime);
         double ifDrink = current + residual(item.getCaffeineMg(), base, bedtime);
 
+        Integer dailyLimit = CaffeineLimit.dailyLimitMg(user.getWeightKg());
+        int todayTotalIfDrink = intakeTotalOn(userId, base.toLocalDate()) + item.getCaffeineMg();
+
         return new CaffeineForecastResponse(
                 itemId, base, bedtime,
                 (int) Math.round(current), (int) Math.round(ifDrink),
-                isSleepSafe(ifDrink)
+                isSleepSafe(ifDrink),
+                dailyLimit, todayTotalIfDrink, CaffeineLimit.isOver(dailyLimit, todayTotalIfDrink)
         );
     }
 
@@ -59,10 +67,14 @@ public class CaffeineForecastService {
         return mg < SLEEP_SAFE_MG;
     }
 
-    private LocalDateTime nextBedTime(Long userId, LocalDateTime base) {
-        SleepSetting s = userRepository.findById(userId)
-                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND))
-                .getSleepSetting();
+    private int intakeTotalOn(Long userId, LocalDate date) {
+        return intakeRepository
+                .findAllByUserIdAndIntakeAtGreaterThanEqualAndIntakeAtLessThanOrderByIntakeAtAsc(
+                        userId, date.atStartOfDay(), date.plusDays(1).atStartOfDay())
+                .stream().mapToInt(CaffeineIntake::getCaffeineMg).sum();
+    }
+
+    private LocalDateTime nextBedTime(SleepSetting s, LocalDateTime base) {
         LocalTime bed = s.getTargetBedTime();
         LocalTime wake = s.getTargetWakeTime();
         LocalTime now = base.toLocalTime();
