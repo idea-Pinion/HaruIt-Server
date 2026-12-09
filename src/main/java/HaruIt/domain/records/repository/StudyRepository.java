@@ -26,7 +26,4 @@ public interface StudyRepository extends JpaRepository<Study, Long> {
     int sumMinutes(@Param("userId") Long userId,
                    @Param("date") LocalDate date,
                    @Param("excludeId") Long excludeId);
-
-    @Query(value = "select id from users where id = :userId for update", nativeQuery = true)
-    Optional<Long> lockUserForDailyLimit(@Param("userId") Long userId);
 }

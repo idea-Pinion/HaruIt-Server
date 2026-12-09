@@ -5,6 +5,7 @@ import HaruIt.domain.records.repository.CaffeineItemRepository;
 import HaruIt.domain.records.repository.ConditionRepository;
 import HaruIt.domain.records.repository.SleepRepository;
 import HaruIt.domain.records.repository.StudyRepository;
+import HaruIt.domain.users.service.UserLock;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -43,8 +44,8 @@ class WeeklyQueryValidationTest {
         studyRepository = mock(StudyRepository.class);
         conditionRepository = mock(ConditionRepository.class);
         caffeineIntakeRepository = mock(CaffeineIntakeRepository.class);
-        sleepService = new SleepService(sleepRepository, clock);
-        studyService = new StudyService(studyRepository, clock);
+        sleepService = new SleepService(sleepRepository, mock(UserLock.class), clock);
+        studyService = new StudyService(studyRepository, mock(UserLock.class), clock);
         conditionService = new ConditionService(conditionRepository, clock);
         caffeineService = new CaffeineService(mock(CaffeineItemRepository.class), caffeineIntakeRepository, clock);
     }

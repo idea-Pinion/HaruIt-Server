@@ -3,10 +3,12 @@ package HaruIt.domain.records.service;
 import HaruIt.domain.records.dto.request.StudyRequest;
 import HaruIt.domain.records.entity.Study;
 import HaruIt.domain.records.repository.StudyRepository;
+import HaruIt.domain.users.service.UserLock;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
@@ -17,6 +19,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -30,14 +34,15 @@ class StudyServiceTest {
     private static final Long RECORD_ID = 10L;
 
     private StudyRepository repository;
+    private UserLock userLock;
     private StudyService service;
 
     @BeforeEach
     void setUp() {
         repository = mock(StudyRepository.class);
-        service = new StudyService(repository, Clock.fixed(TODAY.atStartOfDay(ZONE).toInstant(), ZONE));
+        userLock = mock(UserLock.class);
+        service = new StudyService(repository, userLock, Clock.fixed(TODAY.atStartOfDay(ZONE).toInstant(), ZONE));
         when(repository.save(any(Study.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(repository.lockUserForDailyLimit(any())).thenReturn(Optional.of(1L));
     }
 
     @Test
@@ -89,6 +94,27 @@ class StudyServiceTest {
         assertThatThrownBy(() -> service.update(USER_ID, RECORD_ID, new StudyRequest(otherDay, "수학", 600)))
                 .isInstanceOfSatisfying(CustomException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.STUDY_DAILY_LIMIT_EXCEEDED));
+    }
+
+    @Test
+    void 생성은_사용자를_잠근_뒤에_합계를_조회한다() {
+        when(repository.sumMinutes(USER_ID, DATE, null)).thenReturn(0);
+
+        service.create(USER_ID, new StudyRequest(DATE, "수학", 30));
+
+        InOrder order = inOrder(userLock, repository);
+        order.verify(userLock).acquire(USER_ID);
+        order.verify(repository).sumMinutes(USER_ID, DATE, null);
+    }
+
+    @Test
+    void 사용자가_없으면_기록을_저장하지_않는다() {
+        doThrow(new CustomException(ErrorCode.USER_NOT_FOUND)).when(userLock).acquire(USER_ID);
+
+        assertThatThrownBy(() -> service.create(USER_ID, new StudyRequest(DATE, "수학", 30)))
+                .isInstanceOfSatisfying(CustomException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.USER_NOT_FOUND));
+        verify(repository, never()).save(any());
     }
 
     private Study existing(LocalDate date, int minutes) {
