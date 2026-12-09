@@ -92,13 +92,13 @@ public class ReportService {
                 sum(records.caffeineMg().values()));
     }
 
-    static Double avg(Collection<Integer> values) {
+    private static Double avg(Collection<Integer> values) {
         if (values.isEmpty()) return null;
         double avg = values.stream().mapToDouble(Integer::doubleValue).average().orElse(0);
         return Math.round(avg * 10) / 10.0;
     }
 
-    static int sum(Collection<Integer> values) {
+    private static int sum(Collection<Integer> values) {
         return values.stream().mapToInt(Integer::intValue).sum();
     }
 }

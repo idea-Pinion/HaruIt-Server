@@ -1,7 +1,5 @@
 package HaruIt.domain.users.controller;
 
-import HaruIt.domain.report.dto.LifetimeSummaryResponse;
-import HaruIt.domain.report.service.ReportService;
 import HaruIt.domain.users.dto.DeviceRegisterRequest;
 import HaruIt.domain.users.dto.DeviceUnregisterRequest;
 import HaruIt.domain.users.dto.NotificationSettingDto;
@@ -33,16 +31,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
     private final UserService userService;
     private final SessionTerminator sessionTerminator;
-    private final ReportService reportService;
 
     @GetMapping
     public ProfileResponse getProfile(@AuthenticationPrincipal Long userId) {
         return userService.getProfile(userId);
-    }
-
-    @GetMapping("/summary")
-    public LifetimeSummaryResponse getSummary(@AuthenticationPrincipal Long userId) {
-        return reportService.getLifetime(userId);
     }
 
     @PatchMapping
