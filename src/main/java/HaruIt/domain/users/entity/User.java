@@ -37,9 +37,6 @@ public class User {
     @Embedded
     private SleepSetting sleepSetting = new SleepSetting();
 
-    @Embedded
-    private NotificationSetting notificationSetting = new NotificationSetting();
-
     public User(String email, String password, String nickname) {
         this.email = email;
         this.password = password;
