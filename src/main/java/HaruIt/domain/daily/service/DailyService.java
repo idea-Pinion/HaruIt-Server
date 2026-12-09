@@ -6,11 +6,14 @@ import HaruIt.domain.records.repository.CaffeineIntakeRepository;
 import HaruIt.domain.records.repository.ConditionRepository;
 import HaruIt.domain.records.repository.SleepRepository;
 import HaruIt.domain.records.repository.StudyRepository;
+import HaruIt.domain.records.service.CaffeineLimit;
 import HaruIt.domain.records.service.ConditionService;
 import HaruIt.domain.targets.entity.Target;
 import HaruIt.domain.targets.repository.TargetCheckRepository;
 import HaruIt.domain.targets.repository.TargetRepository;
 import HaruIt.domain.targets.service.TargetService;
+import HaruIt.domain.users.entity.User;
+import HaruIt.domain.users.repository.UserRepository;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +35,7 @@ public class DailyService {
     private final CaffeineIntakeRepository caffeineIntakeRepository;
     private final TargetRepository targetRepository;
     private final TargetCheckRepository targetCheckRepository;
+    private final UserRepository userRepository;
 
     private final TargetService targetService;
     private final ConditionService conditionService;
@@ -50,7 +54,8 @@ public class DailyService {
                 caffeineIntakeRepository.findAllByUserIdAndIntakeAtGreaterThanEqualAndIntakeAtLessThanOrderByIntakeAtAsc(
                         userId, date.atStartOfDay(), date.plusDays(1).atStartOfDay()),
                 targets,
-                checkedIds
+                checkedIds,
+                CaffeineLimit.dailyLimitMg(userRepository.findById(userId).map(User::getWeightKg).orElse(null))
         );
     }
 

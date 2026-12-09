@@ -43,6 +43,12 @@ public class UserController {
         return userService.updateProfile(userId, req);
     }
 
+    @DeleteMapping("/weight")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void clearWeight(@AuthenticationPrincipal Long userId) {
+        userService.clearWeight(userId);
+    }
+
     @PatchMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void changePassword(@AuthenticationPrincipal Long userId,
