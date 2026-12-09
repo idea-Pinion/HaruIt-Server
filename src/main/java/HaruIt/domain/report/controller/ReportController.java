@@ -28,6 +28,15 @@ public class ReportController {
         return reportService.getWeekly(userId, weekStart);
     }
 
+    @GetMapping("/range")
+    public RangeReportResponse getRange(@AuthenticationPrincipal Long userId,
+                                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                                        LocalDate from,
+                                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                                        LocalDate to) {
+        return reportService.getRange(userId, from, to);
+    }
+
     @GetMapping("/lifetime")
     public LifetimeSummaryResponse getLifetime(@AuthenticationPrincipal Long userId) {
         return reportService.getLifetime(userId);
