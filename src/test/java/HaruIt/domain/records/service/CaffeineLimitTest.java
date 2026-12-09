@@ -23,4 +23,11 @@ class CaffeineLimitTest {
         assertThat(CaffeineLimit.isOver(125, 125)).isFalse();
         assertThat(CaffeineLimit.isOver(125, 126)).isTrue();
     }
+
+    @Test
+    void 권고량은_성인_권고량_400mg을_넘지_않는다() {
+        assertThat(CaffeineLimit.dailyLimitMg(159)).isEqualTo(397);   // 397.5 → 397
+        assertThat(CaffeineLimit.dailyLimitMg(160)).isEqualTo(400);
+        assertThat(CaffeineLimit.dailyLimitMg(200)).isEqualTo(400);
+    }
 }
