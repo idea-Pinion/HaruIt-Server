@@ -10,6 +10,7 @@ import HaruIt.domain.records.repository.CaffeineItemRepository;
 import HaruIt.domain.records.repository.ConditionRepository;
 import HaruIt.domain.records.repository.SleepRepository;
 import HaruIt.domain.records.repository.StudyRepository;
+import HaruIt.domain.report.repository.WeeklyReportCommentRepository;
 import HaruIt.domain.targets.entity.Target;
 import HaruIt.domain.targets.entity.TargetCheck;
 import HaruIt.domain.targets.repository.TargetCheckRepository;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -30,12 +32,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * 회원 탈퇴 시 사용자 데이터 전체 삭제 검증 (#12)
- * - 실제 MySQL(Testcontainers)에서 bulk delete 쿼리와 이벤트 리스너가 한 트랜잭션으로 동작하는지 확인한다.
- * - 테스트 클래스에 @Transactional을 걸지 않는다: withdraw()가 실제로 커밋된 결과를 검증해야 하기 때문.
- *   대신 매 테스트마다 email을 UUID로 만들어 테스트 간 데이터 충돌을 피한다.
- */
 @IntegrationTest
 class UserWithdrawTest {
     private static final LocalDate DATE = LocalDate.of(2026, 11, 10);
@@ -58,6 +54,7 @@ class UserWithdrawTest {
     @Autowired private TargetRepository targetRepository;
     @Autowired private TargetCheckRepository targetCheckRepository;
     @Autowired private TimerRepository timerRepository;
+    @Autowired private WeeklyReportCommentRepository weeklyReportCommentRepository;
     @Autowired private JdbcTemplate jdbcTemplate;
 
     @Test
@@ -112,6 +109,9 @@ class UserWithdrawTest {
         targetCheckRepository.save(new TargetCheck(target.getId(), DATE));
 
         timerRepository.save(new Timer(userId, "영어", Instant.now()));
+
+        weeklyReportCommentRepository.upsert(userId, DATE.with(DayOfWeek.MONDAY),
+                "test-hash", "이번 주도 잘 기록했어요.", "test-model", Instant.now());
 
         return target.getId();
     }
