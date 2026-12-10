@@ -1,4 +1,7 @@
 package HaruIt.domain.report.dto;
 
-public record CommentStatus() {
+public enum CommentStatus {
+    READY,
+    NO_DATA,
+    UNAVAILABLE
 }
