@@ -66,7 +66,7 @@ class WeeklyRhythmTest {
         List<Sleep> sleeps = List.of(
                 night(MONDAY, 23, 0, 420),                       // 화요일 기상 밤잠
                 night(MONDAY.plusDays(1), 14, 0, 40),            // 화요일 낮잠 (같은 기상일, 더 짧음)
-                night(MONDAY.plusDays(3), 15, 0, 60));           // 목요일 낮잠만 있음 (3시간 미만)
+                night(MONDAY.plusDays(3), 15, 0, 60));           // 목요일 낮잠만 있음 (15:00 취침 → 밤잠 시간대 밖)
 
         WeeklyRhythm rhythm = WeeklyRhythm.of(sleeps, List.of(), setting());
 
