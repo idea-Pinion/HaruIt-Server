@@ -3,13 +3,13 @@ package HaruIt.domain.report.service;
 import HaruIt.domain.report.dto.Day;
 import HaruIt.domain.report.dto.Summary;
 import HaruIt.domain.report.dto.WeeklyReportResponse;
+import HaruIt.global.ai.AiOutputFilter;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.format.TextStyle;
 import java.util.HexFormat;
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -28,10 +28,6 @@ final class WeeklyCommentPrompt {
             - 해요체로 3~4문장, 공백 포함 300자 이내. 마크다운, 이모지, 목록 없이 평문으로만 써.
             참고 기준: 청소년 권장 수면은 하루 8~10시간, 카페인은 취침 6시간 전부터 피하는 것이 좋음.
             """;
-
-    // 안전 규칙을 어긴 응답은 버린다 (프롬프트만으로는 100% 보장되지 않으므로 2차 방어)
-    private static final List<String> BLOCKED_WORDS = List.of(
-            "진단", "처방", "질환", "장애", "우울", "불면증", "수면제", "약물", "다이어트");
 
     private WeeklyCommentPrompt() {}
 
@@ -75,11 +71,9 @@ final class WeeklyCommentPrompt {
         }
     }
 
+    // 금칙어 검사·정리는 홈 응원 메시지와 같은 규칙을 쓴다
     static String sanitize(String raw) {
-        String text = raw.replace("*", "").replace("#", "").replaceAll("\\s+", " ").strip();
-        if (text.isEmpty() || BLOCKED_WORDS.stream().anyMatch(text::contains))
-            return null;
-        return text.length() > MAX_LENGTH ? text.substring(0, MAX_LENGTH) : text;
+        return AiOutputFilter.clean(raw, MAX_LENGTH);
     }
 
     private static String hoursMinutes(int minutes) {
