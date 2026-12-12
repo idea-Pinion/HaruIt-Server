@@ -29,12 +29,13 @@ public enum ErrorCode {
     RESET_TOKEN_INVALID(HttpStatus.BAD_REQUEST, "A006", "유효하지 않거나 만료된 재설정 토큰입니다."),
     PASSWORD_CONFIRM_MISMATCH(HttpStatus.BAD_REQUEST, "A007", "비밀번호가 일치하지 않습니다."),
     LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "A008", "이메일 또는 비밀번호가 올바르지 않습니다."),
+    LOGIN_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "A009", "로그인 시도 횟수를 초과했습니다. 잠시 후 다시 시도해주세요."),
 
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "U001", "사용자를 찾을 수 없습니다."),
     PASSWORD_MISMATCH(HttpStatus.BAD_REQUEST, "U002", "현재 비밀번호가 일치하지 않습니다."),
     SAME_PASSWORD(HttpStatus.BAD_REQUEST, "U003", "기존 비밀번호와 같습니다."),
     INVALID_SLEEP_TIME(HttpStatus.BAD_REQUEST, "U004", "취침 시각과 기상 시각이 같을 수 없습니다."),
-    INVALID_ALARM_MINUTES(HttpStatus.BAD_REQUEST, "U005", "알림 시간은 5~120분 사이여야 합니다."),
+    // U005: 알림 시간 범위 (알림 기능 제거로 사용 중지, 재사용 금지)
 
     RECORD_NOT_FOUND(HttpStatus.NOT_FOUND, "R001", "기록을 찾을 수 없습니다."),
     FUTURE_RECORD(HttpStatus.BAD_REQUEST, "R002", "미래 시각은 기록할 수 없습니다."),

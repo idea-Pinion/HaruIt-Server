@@ -2,7 +2,6 @@ package HaruIt.domain.plan.service;
 
 import HaruIt.domain.plan.dto.SleepPlanResponse;
 import HaruIt.domain.records.service.CaffeineForecastService;
-import HaruIt.domain.users.entity.NotificationSetting;
 import HaruIt.domain.users.entity.SleepSetting;
 import HaruIt.domain.users.entity.User;
 import HaruIt.domain.users.repository.UserRepository;
@@ -20,7 +19,8 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class PlanService {
-    private static final int CAFFEINE_CUTOFF_HOURS = 6;
+    // 취침 준비 시작 시각 (취침 30분 전)
+    private static final int WIND_DOWN_MINUTES = 30;
 
     private final UserRepository userRepository;
     private final CaffeineForecastService caffeineForecastService;
@@ -30,19 +30,11 @@ public class PlanService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
         SleepSetting sleep = user.getSleepSetting();
-        NotificationSetting noti = user.getNotificationSetting();
 
-        if (date == null) {
-            LocalDateTime now = LocalDateTime.now(clock);
-            date = now.toLocalTime().isBefore(sleep.getTargetWakeTime())
-                    ? now.toLocalDate().minusDays(1)
-                    : now.toLocalDate();
-        }
+        if (date == null)
+            date = sleep.nightOf(LocalDateTime.now(clock));
 
-        LocalDateTime bedTime = date.atTime(sleep.getTargetBedTime());
-        // 취침 시각이 기상 시각보다 이르면(예: 00:30 → 07:30) 자정 이후 취침이므로 다음 날로
-        if (sleep.getTargetBedTime().isBefore(sleep.getTargetWakeTime()))
-            bedTime = bedTime.plusDays(1);
+        LocalDateTime bedTime = sleep.bedTimeOf(date);
         double caffeine = caffeineForecastService.residualAt(userId, bedTime);
 
         return new SleepPlanResponse(
@@ -50,8 +42,8 @@ public class PlanService {
                 bedTime,
                 bedTime.plus(sleep.targetSleepDuration()),
                 sleep.targetSleepDuration().toMinutes(),
-                noti.isBedtimeAlarm() ? bedTime.minusMinutes(noti.getBedtimeAlarmMinutesBefore()) : null,
-                bedTime.minusHours(CAFFEINE_CUTOFF_HOURS),
+                bedTime.minusMinutes(WIND_DOWN_MINUTES),
+                sleep.caffeineCutoffOf(date),
                 (int) Math.round(caffeine),
                 CaffeineForecastService.isSleepSafe(caffeine)
         );

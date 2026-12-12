@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 import static java.util.stream.Collectors.groupingBy;
@@ -28,8 +29,20 @@ public class RecordAggregator {
     private final CaffeineIntakeRepository caffeineIntakeRepository;
 
     public DailyRecords aggregate(Long userId, LocalDate from, LocalDate to) {
-        Map<LocalDate, Integer> sleep = sleepRepository
-                .findAllByUserIdAndSleepDateBetweenOrderByBedTimeAsc(userId, from, to).stream()
+        return aggregate(userId, from, to, findSleeps(userId, from, to));
+    }
+
+    public List<Sleep> findSleeps(Long userId, LocalDate from, LocalDate to) {
+        return sleepRepository.findAllByUserIdAndSleepDateBetweenOrderByBedTimeAsc(userId, from, to);
+    }
+
+    public List<CaffeineIntake> findCaffeineIntakes(Long userId, LocalDate from, LocalDate to) {
+        return caffeineIntakeRepository.findAllByUserIdAndIntakeAtGreaterThanEqualAndIntakeAtLessThanOrderByIntakeAtAsc(
+                userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+    }
+
+    public DailyRecords aggregate(Long userId, LocalDate from, LocalDate to, List<Sleep> sleeps) {
+        Map<LocalDate, Integer> sleep = sleeps.stream()
                 .collect(groupingBy(Sleep::getSleepDate, summingInt(s -> (int) s.getSleepMinutes())));
 
         Map<LocalDate, Integer> study = studyRepository
@@ -40,9 +53,7 @@ public class RecordAggregator {
                 .findAllByUserIdAndRecordDateBetweenOrderByRecordDateAsc(userId, from, to).stream()
                 .collect(toMap(Condition::getRecordDate, Condition::getScore));
 
-        Map<LocalDate, Integer> caffeine = caffeineIntakeRepository
-                .findAllByUserIdAndIntakeAtGreaterThanEqualAndIntakeAtLessThanOrderByIntakeAtAsc(
-                        userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay()).stream()
+        Map<LocalDate, Integer> caffeine = findCaffeineIntakes(userId, from, to).stream()
                 .collect(groupingBy(i -> i.getIntakeAt().toLocalDate(), summingInt(CaffeineIntake::getCaffeineMg)));
 
         return new DailyRecords(sleep, study, condition, caffeine);

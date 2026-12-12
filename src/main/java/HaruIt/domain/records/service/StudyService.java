@@ -4,6 +4,7 @@ import HaruIt.domain.records.dto.request.StudyRequest;
 import HaruIt.domain.records.dto.response.StudyResponse;
 import HaruIt.domain.records.entity.Study;
 import HaruIt.domain.records.repository.StudyRepository;
+import HaruIt.domain.users.service.UserLock;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
 import HaruIt.global.util.WeekStart;
@@ -20,9 +21,11 @@ import java.util.List;
 @Transactional
 public class StudyService {
     private final StudyRepository repository;
+    private final UserLock userLock;
     private final Clock clock;
 
     public StudyResponse create(Long userId, StudyRequest req) {
+        userLock.acquire(userId);
         checkNotFuture(req.studyDate());
         checkDailyLimit(userId, req.studyDate(), req.minutes(), null);
         Study record = new Study(userId, req.studyDate(), req.subject(), req.minutes());
@@ -37,6 +40,7 @@ public class StudyService {
     }
 
     public StudyResponse update(Long userId, Long recordId, StudyRequest req) {
+        userLock.acquire(userId);
         Study record = get(userId, recordId);
         checkNotFuture(req.studyDate());
         checkDailyLimit(userId, req.studyDate(), req.minutes(), recordId);

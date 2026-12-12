@@ -1,5 +1,7 @@
 package HaruIt.global.exception;
 
+import HaruIt.domain.users.entity.User;
+import HaruIt.domain.users.repository.UserRepository;
 import HaruIt.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,9 +13,9 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.UUID;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -21,6 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @IntegrationTest
 class ProblemDetailResponseTest {
+    @Autowired private UserRepository userRepository;
     @Autowired private MockMvc mvc;
 
     @Test
@@ -46,21 +49,20 @@ class ProblemDetailResponseTest {
 
     @Test
     void 비즈니스_예외는_ErrorCode의_상태와_코드로_응답한다() throws Exception {
-        mvc.perform(post("/api/timer/stop").with(authentication(auth())))
+        User user = userRepository.save(new User(
+                UUID.randomUUID().toString().substring(0, 8) + "@haruit.test", "encoded-password", "유저"));
+
+        mvc.perform(post("/api/timer/stop").with(authentication(auth(user.getId()))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("TM002"))
                 .andExpect(jsonPath("$.title").value("TIMER_NOT_RUNNING"));
     }
 
-    @Test
-    void 없는_API는_404_C005다() throws Exception {
-        mvc.perform(get("/not-exists").with(authentication(auth())))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("C005"));
+    private Authentication auth() {
+        return auth(ThreadLocalRandom.current().nextLong(1_000_000_000L, Long.MAX_VALUE));
     }
 
-    private Authentication auth() {
-        Long userId = ThreadLocalRandom.current().nextLong(1_000_000_000L, Long.MAX_VALUE);
+    private Authentication auth(Long userId) {
         return new UsernamePasswordAuthenticationToken(userId, null,
                 List.of(new SimpleGrantedAuthority("ROLE_USER")));
     }

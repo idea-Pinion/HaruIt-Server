@@ -10,12 +10,16 @@ import lombok.NoArgsConstructor;
 import org.springframework.http.HttpStatus;
 
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Getter
 @Embeddable
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class SleepSetting {
+    public static final int CAFFEINE_CUTOFF_HOURS = 6;
+
     @Column(nullable = false)
     private LocalTime targetBedTime = LocalTime.of(23, 0);
 
@@ -30,6 +34,19 @@ public class SleepSetting {
         }
         this.targetBedTime = newBed;
         this.targetWakeTime = newWake;
+    }
+
+    public LocalDateTime bedTimeOf(LocalDate night) {
+        LocalDateTime bedTime = night.atTime(targetBedTime);
+        return targetBedTime.isBefore(targetWakeTime) ? bedTime.plusDays(1) : bedTime;
+    }
+
+    public LocalDateTime caffeineCutoffOf(LocalDate night) {
+        return bedTimeOf(night).minusHours(CAFFEINE_CUTOFF_HOURS);
+    }
+
+    public LocalDate nightOf(LocalDateTime time) {
+        return time.toLocalTime().isBefore(targetWakeTime) ? time.toLocalDate().minusDays(1) : time.toLocalDate();
     }
 
     public Duration targetSleepDuration() {

@@ -8,5 +8,8 @@ public record CaffeineForecastResponse(
         LocalDateTime bedTime,
         int residualAtBedtimeMg,
         int residualAtBedtimeIfDrinkMg,
-        boolean sleepSafe
+        boolean sleepSafe,
+        Integer dailyLimitMg,
+        int todayTotalIfDrinkMg,
+        Boolean overDailyLimitIfDrink
 ) {}

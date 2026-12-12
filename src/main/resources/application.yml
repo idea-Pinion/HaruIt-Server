@@ -14,6 +14,9 @@ spring:
           auth: true
           starttls:
             enable: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
   session:
     jdbc:
       initialize-schema: never
@@ -39,3 +42,9 @@ management:
 haruit:
   security:
     allowed-origins: http://localhost:3000,http://localhost:5173
+  # 주간 리포트 AI 코멘트 (OpenAI Chat Completions 호환 API). 키나 모델이 비어 있으면 코멘트 없이 동작
+  ai:
+    base-url: ${AI_BASE_URL:https://api.openai.com/v1}
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:}
+    timeout: ${AI_TIMEOUT:10s}
