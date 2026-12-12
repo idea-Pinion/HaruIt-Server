@@ -1,4 +1,9 @@
 package HaruIt.domain.home.dto;
 
-public class HomeMessageResponse {
-}
+import java.time.LocalDate;
+
+public record HomeMessageResponse(
+        LocalDate date,
+        String message,
+        boolean aiGenerated
+) {}
