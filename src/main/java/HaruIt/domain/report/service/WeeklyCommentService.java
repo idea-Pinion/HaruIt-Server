@@ -1,10 +1,15 @@
 package HaruIt.domain.report.service;
 
+import HaruIt.domain.records.service.RecordAggregator;
 import HaruIt.domain.report.dto.WeeklyCommentResponse;
 import HaruIt.domain.report.dto.WeeklyReportResponse;
 import HaruIt.domain.report.entity.WeeklyReportComment;
 import HaruIt.domain.report.repository.WeeklyReportCommentRepository;
+import HaruIt.domain.users.entity.SleepSetting;
+import HaruIt.domain.users.repository.UserRepository;
 import HaruIt.global.ai.AiClient;
+import HaruIt.global.exception.CustomException;
+import HaruIt.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +22,8 @@ import java.util.Optional;
 public class WeeklyCommentService {
     private final Clock clock;
     private final ReportService reportService;
+    private final RecordAggregator recordAggregator;
+    private final UserRepository userRepository;
     private final WeeklyReportCommentRepository commentRepository;
     private final AiClient aiClient;
 
@@ -29,7 +36,7 @@ public class WeeklyCommentService {
         if (!aiClient.isEnabled())
             return WeeklyCommentResponse.unavailable(start);
 
-        String userMessage = WeeklyCommentPrompt.userMessage(report);
+        String userMessage = WeeklyCommentPrompt.userMessage(report, rhythm(userId, start, report.weekEnd()));
         String inputHash = WeeklyCommentPrompt.hash(aiClient.model(), userMessage);
 
         // 같은 주·같은 기록이면 저장된 코멘트 재사용
@@ -45,5 +52,15 @@ public class WeeklyCommentService {
 
         commentRepository.upsert(userId, start, inputHash, comment.get(), aiClient.model(), clock.instant());
         return WeeklyCommentResponse.ready(start, comment.get());
+    }
+
+    private WeeklyRhythm rhythm(Long userId, LocalDate from, LocalDate to) {
+        SleepSetting setting = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND))
+                .getSleepSetting();
+        return WeeklyRhythm.of(
+                recordAggregator.findSleeps(userId, from, to),
+                recordAggregator.findCaffeineIntakes(userId, from, to),
+                setting);
     }
 }

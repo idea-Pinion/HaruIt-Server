@@ -14,7 +14,7 @@ import java.util.Locale;
 import java.util.Objects;
 
 final class WeeklyCommentPrompt {
-    static final String VERSION = "v1";
+    static final String VERSION = "v2";
     static final int MAX_LENGTH = 500;
 
     static final String SYSTEM = """
@@ -25,8 +25,9 @@ final class WeeklyCommentPrompt {
             - 체중, 외모, 다이어트 이야기는 하지 마.
             - 비난하거나 다른 학생과 비교하지 마. 잘한 점 1가지를 먼저 말하고, 다음 주에 해 볼 구체적인 행동 1가지를 제안해.
             - 기록이 적은 항목은 기록이 적어 판단하기 어렵다고 말해.
+            - 수면 시간뿐 아니라 리듬도 봐. 취침 시각 편차가 크거나(약 60분 이상) 목표보다 늦게 잔 날이 많으면 매일 비슷한 시간에 눕는 습관을, 카페인 마감 이후 섭취가 있으면 마시는 시간을 앞당기는 것을 제안해. 다음 주 행동 제안은 이 중 가장 눈에 띄는 것 하나로 해.
             - 해요체로 3~4문장, 공백 포함 300자 이내. 마크다운, 이모지, 목록 없이 평문으로만 써.
-            참고 기준: 청소년 권장 수면은 하루 8~10시간, 카페인은 취침 6시간 전부터 피하는 것이 좋음.
+            참고 기준: 청소년 권장 수면은 하루 8~10시간, 취침 시각은 일정할수록 좋고, 카페인은 취침 6시간 전부터 피하는 것이 좋음.
             """;
 
     private WeeklyCommentPrompt() {}
@@ -38,7 +39,7 @@ final class WeeklyCommentPrompt {
                 && s.totalCaffeineMg() == 0;
     }
 
-    static String userMessage(WeeklyReportResponse report) {
+    static String userMessage(WeeklyReportResponse report, WeeklyRhythm rhythm) {
         StringBuilder sb = new StringBuilder("[이번 주 요일별 기록] (기록 없음은 -)\n");
         for (Day d : report.days()) {
             sb.append(d.date().getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.KOREAN))
@@ -57,7 +58,15 @@ final class WeeklyCommentPrompt {
                 .append("총 공부 ").append(s.totalStudyMinutes()).append("분\n")
                 .append("컨디션 기록 ").append(conditionDays).append("일, 평균 컨디션 ")
                 .append(s.avgCondition() == null ? "-" : s.avgCondition() + "점").append('\n')
-                .append("총 카페인 ").append(s.totalCaffeineMg()).append("mg");
+                .append("총 카페인 ").append(s.totalCaffeineMg()).append("mg\n");
+
+        sb.append("[수면 리듬] (기록 없음은 -)\n")
+                .append("밤잠 기록 ").append(rhythm.nights()).append("일, 취침 시각 편차 ")
+                .append(rhythm.bedtimeDeviationMinutes() == null ? "-" : "약 " + rhythm.bedtimeDeviationMinutes() + "분").append('\n')
+                .append("목표 취침 시각(").append(rhythm.targetBedTime()).append(")보다 30분 넘게 늦게 잔 날 ")
+                .append(rhythm.lateNights() == null ? "-" : rhythm.lateNights() + "일").append('\n')
+                .append("카페인 마감(목표 취침 6시간 전) 이후 섭취 ")
+                .append(rhythm.caffeineAfterCutoff() == null ? "-" : rhythm.caffeineAfterCutoff() + "회");
         return sb.toString();
     }
 
