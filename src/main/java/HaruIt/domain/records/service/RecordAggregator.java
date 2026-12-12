@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 import static java.util.stream.Collectors.groupingBy;
@@ -28,8 +29,18 @@ public class RecordAggregator {
     private final CaffeineIntakeRepository caffeineIntakeRepository;
 
     public DailyRecords aggregate(Long userId, LocalDate from, LocalDate to) {
-        Map<LocalDate, Integer> sleep = sleepRepository
-                .findAllByUserIdAndSleepDateBetweenOrderByBedTimeAsc(userId, from, to).stream()
+        return aggregate(userId, from, to, findSleeps(userId, from, to));
+    }
+
+    // 기상일(sleepDate) 기준, 취침 시각 순
+    public List<Sleep> findSleeps(Long userId, LocalDate from, LocalDate to) {
+        return sleepRepository.findAllByUserIdAndSleepDateBetweenOrderByBedTimeAsc(userId, from, to);
+    }
+
+    // 수면 기록 원본도 필요한 호출자(기간별 리포트의 수면 패턴)가 같은 행을 두 번 조회하지 않도록,
+    // findSleeps(userId, from, to)로 받은 목록을 그대로 넘긴다
+    public DailyRecords aggregate(Long userId, LocalDate from, LocalDate to, List<Sleep> sleeps) {
+        Map<LocalDate, Integer> sleep = sleeps.stream()
                 .collect(groupingBy(Sleep::getSleepDate, summingInt(s -> (int) s.getSleepMinutes())));
 
         Map<LocalDate, Integer> study = studyRepository

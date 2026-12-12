@@ -1,6 +1,7 @@
 package HaruIt.domain.report.service;
 
 import HaruIt.domain.records.entity.Condition;
+import HaruIt.domain.records.entity.Sleep;
 import HaruIt.domain.records.entity.Study;
 import HaruIt.domain.records.repository.CaffeineIntakeRepository;
 import HaruIt.domain.records.repository.ConditionRepository;
@@ -9,6 +10,7 @@ import HaruIt.domain.records.repository.StudyRepository;
 import HaruIt.domain.records.service.RecordAggregator;
 import HaruIt.domain.report.dto.Day;
 import HaruIt.domain.report.dto.RangeReportResponse;
+import HaruIt.domain.report.dto.SleepPattern;
 import HaruIt.domain.report.dto.Summary;
 import HaruIt.global.exception.CustomException;
 import HaruIt.global.exception.ErrorCode;
@@ -24,6 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -77,6 +81,28 @@ class ReportRangeTest {
         assertThat(res.days().getFirst()).isEqualTo(new Day(FROM, null, 40, 5, 0));
         assertThat(res.days().getLast()).isEqualTo(new Day(TO, null, 20, 2, 0));
         assertThat(res.summary()).isEqualTo(new Summary(null, 60, 3.5, 0));
+    }
+
+    @Test
+    void 수면_패턴_차트용으로_기록별_취침_기상_시각을_반환한다() {
+        Sleep night = new Sleep(1L, FROM.minusDays(1).atTime(23, 30), FROM.atTime(7, 0));   // 450분
+        Sleep nap = new Sleep(1L, FROM.atTime(14, 0), FROM.atTime(14, 30));                 // 30분
+        when(sleepRepository.findAllByUserIdAndSleepDateBetweenOrderByBedTimeAsc(eq(1L), eq(FROM), eq(TO)))
+                .thenReturn(List.of(night, nap));
+
+        RangeReportResponse res = service.getRange(1L, FROM, TO);
+
+        assertThat(res.sleeps()).containsExactly(
+                new SleepPattern(FROM, FROM.minusDays(1).atTime(23, 30), FROM.atTime(7, 0), 450),
+                new SleepPattern(FROM, FROM.atTime(14, 0), FROM.atTime(14, 30), 30));
+        assertThat(res.days().getFirst().sleepMinutes()).isEqualTo(480);
+        // 일별 합계와 패턴을 같은 조회 결과로 만든다
+        verify(sleepRepository, times(1)).findAllByUserIdAndSleepDateBetweenOrderByBedTimeAsc(eq(1L), eq(FROM), eq(TO));
+    }
+
+    @Test
+    void 수면_기록이_없으면_패턴은_빈_목록이다() {
+        assertThat(service.getRange(1L, FROM, TO).sleeps()).isEmpty();
     }
 
     @Test

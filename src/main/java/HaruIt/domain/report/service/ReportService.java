@@ -1,10 +1,12 @@
 package HaruIt.domain.report.service;
 
 import HaruIt.domain.records.dto.DailyRecords;
+import HaruIt.domain.records.entity.Sleep;
 import HaruIt.domain.records.service.RecordAggregator;
 import HaruIt.domain.report.dto.Day;
 import HaruIt.domain.report.dto.LifetimeSummaryResponse;
 import HaruIt.domain.report.dto.RangeReportResponse;
+import HaruIt.domain.report.dto.SleepPattern;
 import HaruIt.domain.report.dto.Summary;
 import HaruIt.domain.report.dto.WeeklyReportResponse;
 import HaruIt.global.exception.CustomException;
@@ -51,8 +53,10 @@ public class ReportService {
         if (ChronoUnit.DAYS.between(from, to) + 1 > MAX_RANGE_DAYS)
             throw new CustomException(ErrorCode.INVALID_INPUT, "조회 기간은 최대 " + MAX_RANGE_DAYS + "일입니다.");
 
-        DailyRecords records = recordAggregator.aggregate(userId, from, to);
-        return new RangeReportResponse(from, to, summarize(records), days(records, from, to));
+        List<Sleep> sleeps = recordAggregator.findSleeps(userId, from, to);
+        DailyRecords records = recordAggregator.aggregate(userId, from, to, sleeps);
+        return new RangeReportResponse(from, to, summarize(records), days(records, from, to),
+                sleeps.stream().map(SleepPattern::from).toList());
     }
 
     public LifetimeSummaryResponse getLifetime(Long userId) {

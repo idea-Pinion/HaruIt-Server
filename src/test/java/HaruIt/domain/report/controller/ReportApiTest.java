@@ -47,7 +47,8 @@ class ReportApiTest {
                         .param("from", "2026-11-01")
                         .param("to", "2026-11-30"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.days.length()").value(30));
+                .andExpect(jsonPath("$.days.length()").value(30))
+                .andExpect(jsonPath("$.sleeps").isArray());
     }
 
     @Test

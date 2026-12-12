@@ -7,6 +7,7 @@ public record RangeReportResponse(
         LocalDate from,
         LocalDate to,
         Summary summary,
-        List<Day> days
+        List<Day> days,
+        List<SleepPattern> sleeps
 ) {
 }
