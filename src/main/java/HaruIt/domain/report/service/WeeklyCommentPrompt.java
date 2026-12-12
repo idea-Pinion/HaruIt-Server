@@ -3,6 +3,7 @@ package HaruIt.domain.report.service;
 import HaruIt.domain.report.dto.Day;
 import HaruIt.domain.report.dto.Summary;
 import HaruIt.domain.report.dto.WeeklyReportResponse;
+import HaruIt.domain.users.entity.SleepSetting;
 import HaruIt.global.ai.AiOutputFilter;
 
 import java.nio.charset.StandardCharsets;
@@ -63,9 +64,10 @@ final class WeeklyCommentPrompt {
         sb.append("[수면 리듬] (기록 없음은 -)\n")
                 .append("밤잠 기록 ").append(rhythm.nights()).append("일, 취침 시각 편차 ")
                 .append(rhythm.bedtimeDeviationMinutes() == null ? "-" : "약 " + rhythm.bedtimeDeviationMinutes() + "분").append('\n')
-                .append("목표 취침 시각(").append(rhythm.targetBedTime()).append(")보다 30분 넘게 늦게 잔 날 ")
+                .append("목표 취침 시각(").append(rhythm.targetBedTime()).append(")보다 ")
+                .append(WeeklyRhythm.LATE_GRACE_MINUTES).append("분 넘게 늦게 잔 날 ")
                 .append(rhythm.lateNights() == null ? "-" : rhythm.lateNights() + "일").append('\n')
-                .append("카페인 마감(목표 취침 6시간 전) 이후 섭취 ")
+                .append("카페인 마감(목표 취침 ").append(SleepSetting.CAFFEINE_CUTOFF_HOURS).append("시간 전) 이후 섭취 ")
                 .append(rhythm.caffeineAfterCutoff() == null ? "-" : rhythm.caffeineAfterCutoff() + "회");
         return sb.toString();
     }
@@ -73,7 +75,7 @@ final class WeeklyCommentPrompt {
     static String hash(String model, String userMessage) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest((VERSION + '\n' + model + '\n' + userMessage).getBytes(StandardCharsets.UTF_8));
+                    .digest((VERSION + '\n' + model + '\n' + SYSTEM + '\n' + userMessage).getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
