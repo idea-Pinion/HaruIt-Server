@@ -31,12 +31,8 @@ public class PlanService {
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
         SleepSetting sleep = user.getSleepSetting();
 
-        if (date == null) {
-            LocalDateTime now = LocalDateTime.now(clock);
-            date = now.toLocalTime().isBefore(sleep.getTargetWakeTime())
-                    ? now.toLocalDate().minusDays(1)
-                    : now.toLocalDate();
-        }
+        if (date == null)
+            date = sleep.nightOf(LocalDateTime.now(clock));
 
         LocalDateTime bedTime = sleep.bedTimeOf(date);
         double caffeine = caffeineForecastService.residualAt(userId, bedTime);
