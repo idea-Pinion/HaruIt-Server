@@ -20,7 +20,9 @@ public class HomeMessageJob {
 
     @Scheduled(cron = "0 5 * * * *", zone = "Asia/Seoul")
     public void hourly() {
-        homeMessageService.generateIfAbsent(LocalDate.now(clock));
+        LocalDate today = LocalDate.now(clock);
+        homeMessageService.generateIfAbsent(today);
+        homeMessageService.generateIfAbsent(today.plusDays(1)); // 자정 전에 다음 날 문구를 미리 만든다
     }
 
     @EventListener(ApplicationReadyEvent.class)
