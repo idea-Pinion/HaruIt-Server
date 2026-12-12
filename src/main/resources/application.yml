@@ -47,4 +47,4 @@ haruit:
     base-url: ${AI_BASE_URL:https://api.openai.com/v1}
     api-key: ${AI_API_KEY:}
     model: ${AI_MODEL:}
-    timeout: 10s
+    timeout: ${AI_TIMEOUT:10s}
