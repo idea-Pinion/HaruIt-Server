@@ -118,4 +118,25 @@ class WeeklyRhythmTest {
         assertThat(rhythm.caffeineAfterCutoff()).isNull();
         assertThat(rhythm.targetBedTime()).isEqualTo(LocalTime.of(23, 0));
     }
+
+    @Test
+    void 새벽에_짧게_잔_날도_밤잠으로_센다() {
+        // 밤새다 04:00에 누워 2시간 30분 잔 날 → 길이로 거르면 빠지는, 가장 늦게 잔 날
+        List<Sleep> sleeps = List.of(
+                night(MONDAY, 23, 0, 420),
+                night(MONDAY.plusDays(2), 4, 0, 150));
+
+        WeeklyRhythm rhythm = WeeklyRhythm.of(sleeps, List.of(), setting());
+
+        assertThat(rhythm.nights()).isEqualTo(2);
+        assertThat(rhythm.lateNights()).isEqualTo(1);
+    }
+
+    @Test
+    void 기상_직전_아침_카페인은_마감_이후로_세지_않는다() {
+        // 목표 23:00~07:00 → 수면 중간 03:00. 06:45 아침 커피는 밤 수면과 무관
+        List<CaffeineIntake> intakes = List.of(intake(MONDAY.plusDays(1).atTime(6, 45)));
+
+        assertThat(WeeklyRhythm.of(List.of(), intakes, setting()).caffeineAfterCutoff()).isZero();
+    }
 }
