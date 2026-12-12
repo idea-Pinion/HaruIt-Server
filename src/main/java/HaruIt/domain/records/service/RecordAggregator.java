@@ -36,6 +36,11 @@ public class RecordAggregator {
         return sleepRepository.findAllByUserIdAndSleepDateBetweenOrderByBedTimeAsc(userId, from, to);
     }
 
+    public List<CaffeineIntake> findCaffeineIntakes(Long userId, LocalDate from, LocalDate to) {
+        return caffeineIntakeRepository.findAllByUserIdAndIntakeAtGreaterThanEqualAndIntakeAtLessThanOrderByIntakeAtAsc(
+                userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+    }
+
     public DailyRecords aggregate(Long userId, LocalDate from, LocalDate to, List<Sleep> sleeps) {
         Map<LocalDate, Integer> sleep = sleeps.stream()
                 .collect(groupingBy(Sleep::getSleepDate, summingInt(s -> (int) s.getSleepMinutes())));
@@ -48,9 +53,7 @@ public class RecordAggregator {
                 .findAllByUserIdAndRecordDateBetweenOrderByRecordDateAsc(userId, from, to).stream()
                 .collect(toMap(Condition::getRecordDate, Condition::getScore));
 
-        Map<LocalDate, Integer> caffeine = caffeineIntakeRepository
-                .findAllByUserIdAndIntakeAtGreaterThanEqualAndIntakeAtLessThanOrderByIntakeAtAsc(
-                        userId, from.atStartOfDay(), to.plusDays(1).atStartOfDay()).stream()
+        Map<LocalDate, Integer> caffeine = findCaffeineIntakes(userId, from, to).stream()
                 .collect(groupingBy(i -> i.getIntakeAt().toLocalDate(), summingInt(CaffeineIntake::getCaffeineMg)));
 
         return new DailyRecords(sleep, study, condition, caffeine);

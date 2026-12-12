@@ -1,8 +1,10 @@
 package HaruIt.domain.report.controller;
 
 import HaruIt.domain.records.entity.Condition;
+import HaruIt.domain.records.entity.Sleep;
 import HaruIt.domain.records.entity.Study;
 import HaruIt.domain.records.repository.ConditionRepository;
+import HaruIt.domain.records.repository.SleepRepository;
 import HaruIt.domain.records.repository.StudyRepository;
 import HaruIt.domain.report.repository.WeeklyReportCommentRepository;
 import HaruIt.domain.users.entity.User;
@@ -21,6 +23,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,6 +45,7 @@ class WeeklyCommentApiTest {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private ConditionRepository conditionRepository;
     @Autowired private StudyRepository studyRepository;
+    @Autowired private SleepRepository sleepRepository;
     @Autowired private WeeklyReportCommentRepository commentRepository;
     @Autowired private FakeAiClient aiClient;
 
@@ -131,6 +135,33 @@ class WeeklyCommentApiTest {
     }
 
     @Test
+    void 수면_리듬_지표를_AI_입력에_넣는다() throws Exception {
+        // 월요일 밤 23:00, 수요일 밤 00:30 취침 → 밤잠 2일, 편차 45분, 목표(23:00)보다 30분 넘게 늦은 날 1일
+        sleepRepository.save(new Sleep(userId, MONDAY.atTime(23, 0), MONDAY.plusDays(1).atTime(6, 30)));
+        sleepRepository.save(new Sleep(userId, MONDAY.plusDays(2).atTime(0, 30), MONDAY.plusDays(2).atTime(7, 0)));
+
+        requestComment().andExpect(jsonPath("$.status").value("READY"));
+
+        assertThat(aiClient.lastUserPrompt())
+                .contains("밤잠 기록 2일, 취침 시각 편차 약 45분")
+                .contains("목표 취침 시각(23:00)보다 30분 넘게 늦게 잔 날 1일")
+                .contains("카페인 마감(목표 취침 6시간 전) 이후 섭취 -");
+    }
+
+    @Test
+    void 저장된_코멘트와_입력이_다르면_다시_생성한다() throws Exception {
+        // 프롬프트 VERSION이 바뀌면 해시가 달라지므로 이전 버전 코멘트가 이 상태가 된다
+        conditionRepository.save(new Condition(userId, MONDAY, 4, null));
+        commentRepository.upsert(userId, MONDAY, "0".repeat(64), "이전 버전 코멘트", "fake-model", Instant.now());
+
+        requestComment().andExpect(jsonPath("$.comment").value("이번 주도 잘 기록했어요."));
+
+        assertThat(aiClient.calls()).isEqualTo(1);
+        assertThat(commentRepository.findByUserIdAndWeekStart(userId, MONDAY))
+                .get().extracting("comment").isEqualTo("이번 주도 잘 기록했어요.");
+    }
+
+    @Test
     void 월요일이_아니면_400() throws Exception {
         mvc.perform(get("/api/report/weekly/comment").cookie(session).param("weekStart", "2026-12-01"))
                 .andExpect(status().isBadRequest());
@@ -160,9 +191,11 @@ class WeeklyCommentApiTest {
         private final AtomicInteger calls = new AtomicInteger();
         private volatile boolean enabled;
         private volatile Supplier<Optional<String>> response;
+        private volatile String lastUserPrompt;
 
         void reset() {
             calls.set(0);
+            lastUserPrompt = null;
             enabled = true;
             response = () -> Optional.of("이번 주도 잘 기록했어요.");
         }
@@ -179,6 +212,10 @@ class WeeklyCommentApiTest {
             return calls.get();
         }
 
+        String lastUserPrompt() {
+            return lastUserPrompt;
+        }
+
         @Override
         public boolean isEnabled() {
             return enabled;
@@ -192,6 +229,7 @@ class WeeklyCommentApiTest {
         @Override
         public Optional<String> complete(String systemPrompt, String userPrompt) {
             calls.incrementAndGet();
+            lastUserPrompt = userPrompt;
             return response.get();
         }
     }
