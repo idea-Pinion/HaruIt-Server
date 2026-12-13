@@ -1,0 +1,29 @@
+#!/bin/bash
+# EC2 최초 부팅 시 1회 실행된다.
+# 여기에는 OS 준비만 둔다. 시크릿(.env)과 앱 배포는 SSM으로 따로 한다.
+# (user_data는 콘솔과 tfstate에 평문으로 남기 때문)
+set -euxo pipefail
+
+# 1) 스왑: 2GB 메모리에 JVM과 MySQL을 같이 올리므로 OOM 방지용 여유분
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=1M count=${swap_size_mb}
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile swap swap defaults 0 0' >> /etc/fstab
+fi
+
+# 2) Docker
+dnf install -y docker
+systemctl enable --now docker
+
+# 3) Docker Compose 플러그인 (AL2023 기본 저장소에 없어서 버전 고정 바이너리로 설치)
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/download/${compose_version}/docker-compose-linux-aarch64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+docker compose version
+
+# 4) 앱 디렉터리
+mkdir -p ${app_dir}
+chmod 750 ${app_dir}

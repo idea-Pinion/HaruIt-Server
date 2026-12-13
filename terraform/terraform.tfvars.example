@@ -1,0 +1,11 @@
+# 복사해서 terraform.tfvars로 저장 후 값 채우기 (terraform.tfvars는 .gitignore 대상)
+#   Copy-Item terraform.tfvars.example terraform.tfvars
+
+domain_name         = "haruit.example"
+frontend_repository = "idea-Pinion/HaruIt-Web"
+budget_alert_email  = "you@example.com"
+
+# 기본값을 바꿀 때만
+# api_subdomain    = "api"
+# instance_type    = "t4g.small"
+# budget_limit_usd = 10

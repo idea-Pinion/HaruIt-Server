@@ -1,0 +1,21 @@
+{
+	# Let's Encrypt 만료 알림 수신 주소
+	email {$ACME_EMAIL}
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	# handle은 경로를 자르지 않는다 → /api/** 그대로 Spring에 전달 (handle_path 쓰면 안 됨)
+	# Swagger는 이 도메인에서 직접 연다
+	@app path /api/* /swagger-ui* /v3/api-docs*
+	handle @app {
+		reverse_proxy app:8080
+	}
+
+	# /actuator 등 나머지는 외부에 노출하지 않는다
+	# 헬스체크는 서버 안에서 127.0.0.1:8080/actuator/health/{liveness,readiness}로 직접 확인
+	handle {
+		respond 404
+	}
+}

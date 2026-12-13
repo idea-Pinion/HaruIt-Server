@@ -1,5 +1,6 @@
 package HaruIt.global.config;
 
+import HaruIt.Application;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.HandlerTypePredicate;
@@ -12,6 +13,7 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void configurePathMatch(PathMatchConfigurer configurer) {
-        configurer.addPathPrefix(API_PREFIX, HandlerTypePredicate.forAnnotation(RestController.class));
+        configurer.addPathPrefix(API_PREFIX, HandlerTypePredicate.forBasePackageClass(Application.class)
+                .and(HandlerTypePredicate.forAnnotation(RestController.class)));
     }
 }
