@@ -37,11 +37,17 @@ management:
       probes:
         enabled: true
 
+springdoc:
+  swagger-ui:
+    version: 5.35.1
+    tags-sorter: alpha
+    operations-sorter: alpha
+
 # 세션 쿠키 속성(HttpOnly, SameSite=Lax)은 SessionCookieConfiguration에서 코드로 고정
 # CSRF 2차 방어: 상태 변경 요청을 허용할 브라우저 Origin (쉼표 구분)
 haruit:
   security:
-    allowed-origins: http://localhost:3000,http://localhost:5173
+    allowed-origins: http://localhost:3000,http://localhost:5173,http://localhost:8080
   # 주간 리포트 AI 코멘트 (OpenAI Chat Completions 호환 API). 키나 모델이 비어 있으면 코멘트 없이 동작
   ai:
     base-url: ${AI_BASE_URL:https://api.openai.com/v1}
