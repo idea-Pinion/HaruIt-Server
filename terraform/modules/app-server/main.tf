@@ -97,7 +97,7 @@ resource "aws_instance" "app" {
   })
 
   tags = {
-    Name = "${var.name_prefix}-app"
+    Name = var.instance_name
   }
 
   lifecycle {
@@ -110,7 +110,7 @@ resource "aws_eip" "app" {
   instance = aws_instance.app.id
 
   tags = {
-    Name = "${var.name_prefix}-app-eip"
+    Name = "${var.instance_name}-eip"
   }
 }
 
@@ -143,7 +143,7 @@ resource "aws_dlm_lifecycle_policy" "app" {
   policy_details {
     resource_types = ["INSTANCE"]
     target_tags = {
-      Name = "${var.name_prefix}-app"
+      Name = var.instance_name
     }
 
     schedule {
