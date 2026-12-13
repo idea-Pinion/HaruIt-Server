@@ -1,9 +1,16 @@
 name: haruit
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   caddy:
     image: caddy:2.11-alpine
     restart: unless-stopped
+    logging: *default-logging
     ports:
       - "80:80"
       - "443:443"
@@ -20,6 +27,7 @@ services:
   app:
     image: ghcr.io/idea-pinion/haruit-server:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    logging: *default-logging
     env_file: .env
     environment:
       SPRING_PROFILES_ACTIVE: prod
@@ -43,6 +51,7 @@ services:
   mysql:
     image: mysql:8.4
     restart: unless-stopped
+    logging: *default-logging
     environment:
       MYSQL_DATABASE: ${DB_NAME}
       MYSQL_USER: ${DB_USERNAME:?DB_USERNAME is required}
@@ -51,7 +60,7 @@ services:
       TZ: UTC
     command:
       - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
+      - --collation-server=utf8mb4_0900_ai_ci
       - --innodb-buffer-pool-size=128M
       - --performance-schema=OFF
     volumes:
