@@ -2,6 +2,7 @@ module "app_server" {
   source = "./modules/app-server"
 
   name_prefix   = local.name_prefix
+  instance_name = var.project
   instance_type = var.instance_type
 }
 

@@ -32,3 +32,8 @@ variable "app_dir" {
   type        = string
   default     = "/opt/haruit"
 }
+
+variable "instance_name" {
+  description = "EC2 Name 태그 (콘솔 표시 이름이자 일일 스냅샷 대상 태그)"
+  type        = string
+}
