@@ -13,6 +13,10 @@ logging:
       console: ecs
 
 server:
+  # Caddy가 보낸 X-Forwarded-Proto/Host를 신뢰해 요청을 https로 인식한다.
+  # 없으면 Swagger의 서버 URL·리다이렉트가 http로 만들어져 브라우저가 mixed content로 막는다.
+  # Tomcat RemoteIpValve는 사설 대역(도커 네트워크 172.16.0.0/12 포함)만 프록시로 신뢰한다.
+  forward-headers-strategy: native
   servlet:
     session:
       cookie:
