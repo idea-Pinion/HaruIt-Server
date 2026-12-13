@@ -1,24 +1,24 @@
 variable "aws_region" {
   description = "state 버킷을 만들 리전"
-  type = string
-  default = "ap-northeast-2"
+  type        = string
+  default     = "ap-northeast-2"
 }
 
 variable "project" {
   description = "리소스 이름과 태그에 쓰는 프로젝트 이름"
-  type = string
-  default = "haruit"
+  type        = string
+  default     = "haruit"
 }
 
 variable "environment" {
   description = "태그에 쓰는 환경 이름"
-  type = string
-  default = "prod"
+  type        = string
+  default     = "prod"
 }
 
 variable "domain_name" {
   description = "구매한 도메인"
-  type = string
+  type        = string
 }
 
 variable "force_destroy" {
