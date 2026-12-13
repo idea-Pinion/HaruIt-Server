@@ -1,8 +1,8 @@
 data "aws_region" "current" {}
 
-resource "aws_iam_openid_connect_provider" "github" {
-  url            = "https://token.actions.githubusercontent.com"
-  client_id_list = ["sts.amazonaws.com"]
+# 계정당 URL별로 1개만 만들 수 있어 기존 provider를 참조한다 (destroy 시에도 지우지 않음)
+data "aws_iam_openid_connect_provider" "github" {
+  url = "https://token.actions.githubusercontent.com"
 }
 
 locals {
@@ -15,7 +15,7 @@ data "aws_iam_policy_document" "backend_trust" {
 
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [data.aws_iam_openid_connect_provider.github.arn]
     }
 
     condition {
@@ -66,7 +66,7 @@ data "aws_iam_policy_document" "frontend_trust" {
 
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [data.aws_iam_openid_connect_provider.github.arn]
     }
 
     condition {
