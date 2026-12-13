@@ -1,0 +1,59 @@
+name: Terraform CI
+
+on:
+  pull_request:
+    paths:
+      - "terraform/**"
+      - ".github/workflows/terraform.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "terraform/**"
+      - ".github/workflows/terraform.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: terraform
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Terraform 설정
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+
+      - name: fmt
+        run: terraform fmt -check -recursive
+
+      - name: validate (root)
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+
+      - name: validate (bootstrap)
+        working-directory: terraform/bootstrap
+        run: |
+          terraform init -input=false
+          terraform validate
+
+      - name: TFLint 설정
+        uses: terraform-linters/setup-tflint@v6
+        with:
+          tflint_version: v0.66.0
+
+      - name: tflint
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tflint --init
+          tflint --format compact
+          tflint --format compact --chdir=bootstrap --config="$GITHUB_WORKSPACE/terraform/.tflint.hcl"
