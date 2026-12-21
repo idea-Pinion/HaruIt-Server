@@ -7,6 +7,8 @@ import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sesv2.SesV2Client;
 
+import java.time.Duration;
+
 @Configuration
 @ConditionalOnProperty(prefix = "haruit.mail", name = "provider", havingValue = "ses")
 public class SesConfig {
@@ -16,6 +18,8 @@ public class SesConfig {
     public SesV2Client sesV2Client(@Value("${haruit.mail.ses.region:ap-northeast-2}") String region) {
         return SesV2Client.builder()
                 .region(Region.of(region))
+                // 재시도 포함 전체 10초 안에 끝나지 않으면 실패로 보고 로그만 남긴다
+                .overrideConfiguration(c -> c.apiCallTimeout(Duration.ofSeconds(10)))
                 .build();
     }
 }
