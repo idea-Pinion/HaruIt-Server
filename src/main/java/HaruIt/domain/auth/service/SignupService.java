@@ -165,7 +165,7 @@ public class SignupService {
 
     @Transactional
     public void register(SignupRequestDto dto) {
-        if (!dto.getPassword().equals(dto.getPassWordCheck())) {
+        if (!dto.getPassword().equals(dto.getPasswordCheck())) {
             throw new CustomException(ErrorCode.PASSWORD_CONFIRM_MISMATCH);
         }
         if (userRepository.existsByEmail(dto.getEmail())) {

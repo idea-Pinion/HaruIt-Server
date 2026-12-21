@@ -1,5 +1,6 @@
 package HaruIt.domain.auth.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -18,8 +19,10 @@ public class SignupRequestDto {
     @Size(min = 8, max = 72, message = "비밀번호는 8자 이상 입력해주세요.")
     private String password;
 
+    // 기존 오타 필드명(passWordCheck)으로 보내는 클라이언트도 받을 수 있게 별칭으로 남겨둔다
     @NotBlank(message = "비밀번호 확인을 입력해주세요.")
-    private String passWordCheck;
+    @JsonAlias("passWordCheck")
+    private String passwordCheck;
 
     @NotBlank(message = "이름을 입력해주세요.")
     @Size(max = 20, message = "이름은 20자 이내로 입력해주세요.")
@@ -39,8 +42,8 @@ public class SignupRequestDto {
                 || password.getBytes(StandardCharsets.UTF_8).length <= 72;
     }
 
-    public String getPassWordCheck() {
-        return passWordCheck;
+    public String getPasswordCheck() {
+        return passwordCheck;
     }
 
     public String getName() {
@@ -49,6 +52,6 @@ public class SignupRequestDto {
 
     public void setEmail(String email) { this.email = email; }
     public void setPassword(String password) { this.password = password; }
-    public void setPassWordCheck(String passWordCheck) { this.passWordCheck = passWordCheck; }
+    public void setPasswordCheck(String passwordCheck) { this.passwordCheck = passwordCheck; }
     public void setName(String name) { this.name = name; }
 }
