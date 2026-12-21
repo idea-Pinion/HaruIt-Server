@@ -33,6 +33,11 @@ output "backend_deploy_role_arn" {
   value       = module.github_oidc.backend_deploy_role_arn
 }
 
+output "mail_from_address" {
+  description = "서버 .env의 MAIL_FROM에 넣을 발송 주소"
+  value       = local.mail_from_address
+}
+
 output "frontend_deploy_role_arn" {
   description = "프론트 레포 GitHub Actions에서 assume할 Role ARN"
   value       = module.github_oidc.frontend_deploy_role_arn
