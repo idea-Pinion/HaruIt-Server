@@ -25,3 +25,10 @@ server:
 haruit:
   security:
     allowed-origins: ${ALLOWED_ORIGINS}
+
+
+management:
+  health:
+    mail:
+      # 운영은 SES로 발송한다. 켜 두면 쓰지 않는 Gmail SMTP 접속을 시도해 /actuator/health가 항상 DOWN
+      enabled: false
