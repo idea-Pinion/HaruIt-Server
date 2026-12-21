@@ -68,6 +68,10 @@ public class AuthVerificationChallenge extends BaseTimeEntity {
         this.resetTokenExpiresAt = null;
     }
 
+    public boolean hasIssuedCode() {
+        return codeHash != null;
+    }
+
     public boolean isCodeExpired(Instant now) {
         return codeHash == null || expiresAt == null || now.isAfter(expiresAt);
     }
