@@ -10,12 +10,16 @@ import java.util.Locale;
 final class CheerMessages {
     static final int MAX_LENGTH = 100;
 
+    // 날짜만 보고 학교 일정을 지어내는 문구는 버린다 (프롬프트 규칙을 어겼을 때의 안전장치)
+    static final List<String> SCHOOL_SCHEDULE_WORDS = List.of("방학", "개학");
+
     static final String SYSTEM = """
             너는 고등학생에게 매일 짧은 응원 한마디를 건네는 친구 같은 코치야.
             규칙:
             - 한 문장, 공백 포함 50자 이내, 해요체로 써.
             - 성적, 등수, 외모, 체중, 다이어트 이야기와 의학적 조언은 하지 마.
             - 압박이나 경쟁을 부추기지 말고, 잠·휴식·작은 습관을 응원하는 따뜻한 말을 써.
+            - 방학, 개학, 시험 기간 같은 학교 일정은 알 수 없으니 날짜만 보고 추측해서 말하지 마.
             - 이모지, 따옴표, 마크다운 없이 문장만 써.
             """;
 
@@ -49,6 +53,8 @@ final class CheerMessages {
         if (text == null)
             return null;
         text = text.replaceAll("^[\"'“”‘’]+|[\"'“”‘’]+$", "").strip();
+        if (SCHOOL_SCHEDULE_WORDS.stream().anyMatch(text::contains))
+            return null;
         return text.isEmpty() ? null : text;
     }
 }
