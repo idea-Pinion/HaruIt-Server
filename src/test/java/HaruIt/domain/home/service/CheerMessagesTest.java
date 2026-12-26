@@ -40,6 +40,8 @@ class CheerMessagesTest {
     void 날짜만_보고_학교_일정을_지어낸_문구는_버린다() {
         assertThat(CheerMessages.sanitize("겨울방학 토요일, 오늘은 푹 쉬어요.")).isNull();
         assertThat(CheerMessages.sanitize("개학이 얼마 안 남았어요, 힘내요.")).isNull();
+        assertThat(CheerMessages.sanitize("기말고사 기간이라 지치죠? 잠은 꼭 챙겨요.")).isNull();
+        assertThat(CheerMessages.sanitize("수능 끝나고 맞는 주말, 푹 쉬어요.")).isNull();
         assertThat(CheerMessages.sanitize("오늘도 일찍 자는 습관을 응원해요.")).isEqualTo("오늘도 일찍 자는 습관을 응원해요.");
     }
 

@@ -11,7 +11,8 @@ final class CheerMessages {
     static final int MAX_LENGTH = 100;
 
     // 날짜만 보고 학교 일정을 지어내는 문구는 버린다 (프롬프트 규칙을 어겼을 때의 안전장치)
-    static final List<String> SCHOOL_SCHEDULE_WORDS = List.of("방학", "개학");
+    static final List<String> SCHOOL_SCHEDULE_WORDS = List.of(
+            "방학", "개학", "시험 기간", "시험기간", "중간고사", "기말고사", "수능");
 
     static final String SYSTEM = """
             너는 고등학생에게 매일 짧은 응원 한마디를 건네는 친구 같은 코치야.
