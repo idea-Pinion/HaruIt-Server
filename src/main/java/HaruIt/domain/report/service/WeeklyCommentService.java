@@ -33,31 +33,39 @@ public class WeeklyCommentService {
 
         if (WeeklyCommentPrompt.hasNoData(report.summary()))
             return WeeklyCommentResponse.noData(start);
-        if (!aiClient.isEnabled())
-            return WeeklyCommentResponse.unavailable(start);
 
-        String userMessage = WeeklyCommentPrompt.userMessage(report, rhythm(userId, start, report.weekEnd()));
+        SleepSetting setting = sleepSetting(userId);
+        WeeklyRhythm rhythm = rhythm(userId, start, report.weekEnd(), setting);
+        String suggestedGoal = WeeklyGoalSuggester.suggest(report.summary(), rhythm, setting);
+
+        if (!aiClient.isEnabled())
+            return WeeklyCommentResponse.unavailable(start, suggestedGoal);
+
+        String userMessage = WeeklyCommentPrompt.userMessage(report, rhythm);
         String inputHash = WeeklyCommentPrompt.hash(aiClient.model(), userMessage);
 
         // 같은 주·같은 기록이면 저장된 코멘트 재사용
         Optional<WeeklyReportComment> cached = commentRepository.findByUserIdAndWeekStart(userId, start);
         if (cached.isPresent() && cached.get().getInputHash().equals(inputHash))
-            return WeeklyCommentResponse.ready(start, cached.get().getComment());
+            return WeeklyCommentResponse.ready(start, cached.get().getComment(), suggestedGoal);
 
         // 실패·차단된 결과는 저장하지 않는다 → 다음 요청에서 다시 시도
         Optional<String> comment = aiClient.complete(WeeklyCommentPrompt.SYSTEM, userMessage)
                 .map(WeeklyCommentPrompt::sanitize);
         if (comment.isEmpty())
-            return WeeklyCommentResponse.unavailable(start);
+            return WeeklyCommentResponse.unavailable(start, suggestedGoal);
 
         commentRepository.upsert(userId, start, inputHash, comment.get(), aiClient.model(), clock.instant());
-        return WeeklyCommentResponse.ready(start, comment.get());
+        return WeeklyCommentResponse.ready(start, comment.get(), suggestedGoal);
     }
 
-    private WeeklyRhythm rhythm(Long userId, LocalDate from, LocalDate to) {
-        SleepSetting setting = userRepository.findById(userId)
+    private SleepSetting sleepSetting(Long userId) {
+        return userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND))
                 .getSleepSetting();
+    }
+
+    private WeeklyRhythm rhythm(Long userId, LocalDate from, LocalDate to, SleepSetting setting) {
         return WeeklyRhythm.of(
                 recordAggregator.findSleeps(userId, from, to),
                 recordAggregator.findCaffeineIntakes(userId, from, to),
