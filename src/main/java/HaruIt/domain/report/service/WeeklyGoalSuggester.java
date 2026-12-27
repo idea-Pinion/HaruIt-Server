@@ -30,7 +30,10 @@ final class WeeklyGoalSuggester {
         if (atLeast(rhythm.lateNights(), LATE_NIGHTS_THRESHOLD)) {
             return clock(setting.getTargetBedTime()) + " 전에 잠자리에 들기";
         }
-        if (summary.avgSleepMinutes() != null && summary.avgSleepMinutes() < SHORT_SLEEP_MINUTES) {
+        Double avgSleep = summary.avgSleepMinutes();
+        // 목표 수면 시간이 지금 평균보다 짧으면 "덜 자라"는 목표가 되므로 건너뛴다
+        if (avgSleep != null && avgSleep < SHORT_SLEEP_MINUTES
+                && avgSleep < setting.targetSleepDuration().toMinutes()) {
             return "하루 " + duration(setting.targetSleepDuration()) + " 자기";
         }
         if (atLeast(rhythm.bedtimeDeviationMinutes(), IRREGULAR_DEVIATION_MINUTES)) {

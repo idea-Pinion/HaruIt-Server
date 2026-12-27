@@ -62,6 +62,16 @@ class WeeklyGoalSuggesterTest {
     }
 
     @Test
+    void 목표_수면_시간이_평균보다_짧으면_수면_시간_목표는_건너뛴다() {
+        SleepSetting setting = setting();
+        setting.update(LocalTime.of(1, 30), LocalTime.of(7, 0)); // 목표 5시간 30분
+
+        // 평균 5시간 45분: 6시간 미만이지만 목표보다 길다
+        assertThat(WeeklyGoalSuggester.suggest(summary(345.0), rhythm(20, 0, 0), setting))
+                .isNull();
+    }
+
+    @Test
     void 취침_시각_편차가_60분_이상이면_같은_시간에_잠들기() {
         String goal = WeeklyGoalSuggester.suggest(summary(420.0), rhythm(60, 0, 0), setting());
 
